@@ -49,6 +49,7 @@ a{color:var(--green)}
 .hero-stat{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:12px 14px;min-width:0}
 .hero-stat .k{font-size:12px;color:#bfe3cf;font-weight:700;text-transform:uppercase;letter-spacing:.06em;overflow-wrap:anywhere;line-height:1.3}
 .hero-stat .v{font-size:clamp(16px,5vw,20px);font-weight:750;font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}
+.hero-stat .d{font-size:12px;color:#cfe8d8;line-height:1.35;margin-top:3px;overflow-wrap:anywhere}
 .monthbar{display:flex;align-items:center;gap:8px;margin:6px 0 12px}
 .monthbar .mname{flex:1 1 auto;min-width:0;padding:6px 8px;text-align:center;font-weight:750;font-size:17px;line-height:1.2;text-transform:capitalize;background:var(--surface);border:1px solid var(--line);border-radius:14px;min-height:44px;overflow-wrap:anywhere}
 .monthbar{position:relative}
@@ -284,7 +285,7 @@ a{color:var(--green)}
       <div class="sub" id="heroSub">Cuentas + inversión</div>
       <div class="hero-grid">
         <div class="hero-stat"><div class="k">En cuentas</div><div class="v" id="heroAccounts">0 €</div></div>
-        <div class="hero-stat"><div class="k">Invertido</div><div class="v" id="heroInvest">0 €</div></div>
+        <div class="hero-stat"><div class="k">Invertido</div><div class="v" id="heroInvest">0 €</div><div class="d" id="heroInvestDetail"></div></div>
       </div>
     </section>
 
@@ -359,11 +360,11 @@ a{color:var(--green)}
         <div class="hero-stat"><div class="k">Ganancia / pérdida</div><div class="v" id="invGain">—</div></div>
       </div>
     </section>
-    <section class="card" aria-label="Destacados BTC y S&amp;P 500">
+    <section class="card" id="featuredCard" aria-label="Destacados BTC y S&amp;P 500">
       <div class="card-head"><div><h2>Destacados: BTC y S&amp;P 500</h2><p class="hint" id="featuredStatus">Precio de hoy y tu ganancia o pérdida en cada uno.</p></div>
       <button class="btn ghost small" id="btnRefreshFeatured">↻ Actualizar</button></div>
       <div class="feat-grid" id="featuredGrid"></div>
-      <p class="hint" style="margin:12px 0 0">Este apartado es un seguimiento aparte: no se suma al total de arriba para no contarlo dos veces si ya tienes estas posiciones en la lista de abajo.</p>
+      <p class="hint" style="margin:12px 0 0">Lo que pongas aquí <strong>se suma al total invertido</strong> de arriba y al patrimonio de Inicio. Si BTC o el S&amp;P 500 ya están en tu lista de posiciones de abajo, se cuentan <strong>una sola vez</strong>: manda el valor de la posición y el destacado queda como seguimiento (si la posición no tiene precio, se usa lo que pongas aquí).</p>
     </section>
     <section class="card">
       <div class="card-head"><div><h2>Reparto</h2><p class="hint" id="quoteStatus">Precio en vivo en euros cuando hay símbolo; si la cotización falla, se usa tu precio manual.</p></div>
@@ -596,7 +597,67 @@ function invValue(inv){
  if(inv.qty>0&&invPrice(inv)>0)return inv.qty*invPrice(inv);
  return inv.manualValue>0?inv.manualValue:0;
 }
-function investTotal(){return DB.investments.reduce(function(s,i){return s+invValue(i)},0)}
+/* Fuente única del total invertido para Inicio e Inversión: posiciones de la
+   lista + destacados BTC y S&P 500. Si un destacado ya está en la lista
+   (BTC por símbolo/nombre; S&P 500 por nombre o ticker SPX/SPY) se cuenta una
+   sola vez: manda el valor de la posición y el destacado solo rellena lo que
+   falte (valor actual si la posición no tiene precio, o lo aportado).
+   Lo que aún no tiene valor actual pero sí importe aportado suma por lo
+   aportado, para que el total nunca salga a 0 teniendo dinero metido. */
+function featuredShortLabel(key){return key==='btc'?'BTC':'S&P 500'}
+function featuredMatch(key){
+ return DB.investments.filter(function(inv){
+  var sym=String(inv.symbol||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  var name=normalize(inv.name).replace(/[^a-z0-9]/g,'');
+  if(key==='btc')return sym==='BTC'||sym==='XBT'||sym==='BITCOIN'||name.indexOf('bitcoin')===0;
+  return sym==='SPX'||sym==='SPY'||sym==='GSPC'||name.indexOf('sp500')>-1||name.indexOf('snp500')>-1||name.indexOf('standardpoors500')>-1;
+ })[0]||null;
+}
+function investmentSummary(){
+ var items=DB.investments.map(function(inv){
+  var has=invHasValue(inv);
+  return{kind:'position',type:inv.type,ref:inv,hasCurrent:has,
+   current:has?invValue(inv):0,cost:inv.cost>0?inv.cost:0};
+ });
+ var countedFeatured=[],duplicateFeatured=[];
+ ['btc','sp500'].forEach(function(key){
+  var f=(DB.featured&&DB.featured[key])||{};
+  var fCurrent=f.current>0?f.current:0;
+  var fCost=f.invested>0?f.invested:0;
+  if(!fCurrent&&!fCost)return;
+  var match=featuredMatch(key);
+  if(match){
+   duplicateFeatured.push(key);
+   var item=items.filter(function(i){return i.ref===match})[0];
+   if(item){
+    if(!item.hasCurrent&&fCurrent>0){item.current=fCurrent;item.hasCurrent=true;item.currentFromFeatured=true}
+    if(!item.cost&&fCost>0)item.cost=fCost;
+   }
+  }else{
+   countedFeatured.push(key);
+   items.push({kind:'featured',key:key,type:key==='btc'?'cripto':'fondo',
+    hasCurrent:fCurrent>0,current:fCurrent,cost:fCost});
+  }
+ });
+ var sum={items:items,itemCount:items.length,positionCount:DB.investments.length,
+  countedFeatured:countedFeatured,duplicateFeatured:duplicateFeatured,
+  currentTotal:0,costTotal:0,costValued:0,currentWithCost:0,fallbackCost:0,
+  displayTotal:0,hasCost:false,valuedCount:0,unvaluedCount:0,
+  byType:{cripto:0,fondo:0,accion:0},present:{}};
+ items.forEach(function(i){
+  i.displayAmount=i.hasCurrent?i.current:(i.cost>0?i.cost:0);
+  if(i.hasCurrent){sum.currentTotal+=i.current;sum.valuedCount++}
+  else{sum.unvaluedCount++;if(i.cost>0)sum.fallbackCost+=i.cost}
+  if(i.cost>0){sum.costTotal+=i.cost;sum.hasCost=true;
+   if(i.hasCurrent){sum.costValued+=i.cost;sum.currentWithCost+=i.current}}
+  if(sum.byType[i.type]==null)sum.byType[i.type]=0;
+  sum.byType[i.type]+=i.displayAmount;
+  sum.present[i.type]=true;
+ });
+ sum.displayTotal=sum.currentTotal+sum.fallbackCost;
+ return sum;
+}
+function investTotal(){return investmentSummary().displayTotal}
 function catOptions(selected){return CATEGORIES.map(function(c){return'<option value="'+esc(c.name)+'"'+(c.name===selected?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}
 function accountOptions(selected){return DB.accounts.map(function(a){return'<option value="'+a.id+'"'+(a.id===selected?' selected':'')+'>'+esc(a.name)+'</option>'}).join('')}
 var toastTimer=null;
@@ -617,7 +678,8 @@ function goto(view){
  $$('.view').forEach(function(v){v.classList.toggle('active',v.id==='view-'+view)});
  $$('[data-nav]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-nav')===view)});
  window.scrollTo({top:0,behavior:'smooth'});
- if(view==='invest'){if(typeof refreshQuotes==='function'&&Date.now()-(window.__lastQuoteAt||0)>120000)refreshQuotes(false);if(typeof refreshFeatured==='function'&&featuredStale())refreshFeatured(false)}
+ if(view==='home')renderHome();
+ if(view==='invest'){renderInvest();if(typeof refreshQuotes==='function'&&Date.now()-(window.__lastQuoteAt||0)>120000)refreshQuotes(false);if(typeof refreshFeatured==='function'&&featuredStale())refreshFeatured(false)}
 }
 $$('[data-nav]').forEach(function(b){b.addEventListener('click',function(){goto(b.getAttribute('data-nav'))})});
 document.addEventListener('click',function(e){
@@ -626,13 +688,20 @@ document.addEventListener('click',function(e){
 /* ============ Render: inicio ============ */
 function monthTx(ym){return DB.transactions.filter(function(t){return t.date.slice(0,7)===ym})}
 function renderHome(){
- var acc=accountsTotal(),inv=investTotal();
+ var acc=accountsTotal(),invSum=investmentSummary(),inv=invSum.displayTotal;
  $('#heroTotal').textContent=eur(acc+inv);
  $('#heroAccounts').textContent=eurSmart(acc);
- $('#heroInvest').textContent=eurSmart(inv);
- $('#heroSub').textContent=DB.investments.length?('Cuentas + inversión · '+DB.investments.length+(DB.investments.length===1?' posición':' posiciones')):'Cuentas + inversión';
+ $('#heroInvest').textContent=(invSum.itemCount&&!(inv>0))?'—':eurSmart(inv);
+ var invDetail=[];
+ if(invSum.countedFeatured.length)invDetail.push('incluye destacado'+(invSum.countedFeatured.length>1?'s ':' ')+invSum.countedFeatured.map(featuredShortLabel).join(' y '));
+ if(invSum.duplicateFeatured.length)invDetail.push(invSum.duplicateFeatured.map(featuredShortLabel).join(' y ')+' destacado ya en tu lista: contado una vez');
+ if(invSum.fallbackCost>0)invDetail.push(invSum.currentTotal>0?'parte sin precio, por lo aportado':'lo aportado, aún sin precio actual');
+ if(!invSum.itemCount)invDetail.push('sin posiciones todavía');
+ else if(!invDetail.length)invDetail.push('valor actual de tus posiciones');
+ $('#heroInvestDetail').textContent=invDetail.join(' · ');
+ $('#heroSub').textContent=invSum.itemCount?('Cuentas + inversión · '+invSum.itemCount+(invSum.itemCount===1?' posición':' posiciones')):'Cuentas + inversión';
  /* onboarding */
- var empty=DB.transactions.length===0&&DB.investments.length===0&&Math.abs(acc)<0.005;
+ var empty=DB.transactions.length===0&&invSum.itemCount===0&&Math.abs(acc)<0.005;
  $('#onboarding').innerHTML=empty?('<section class="card"><div class="empty"><div class="big">€</div><strong>Empieza con tus cifras reales</strong>Todo arranca a cero hasta que metas lo tuyo.<div class="steps">'
   +'<button class="step" id="obAccounts"><span class="n">1</span><span><span class="t">Pon el saldo de tus cuentas</span><br><span class="s">Tus dos cuentas de Openbank y el efectivo.</span></span></button>'
   +'<button class="step" id="obImport"><span class="n">2</span><span><span class="t">Importa tu extracto de Openbank</span><br><span class="s">CSV o Excel: se categoriza solo y sin duplicados.</span></span></button>'
@@ -915,7 +984,7 @@ function openInvForm(id,presetType,draft){
     +'<div class="field"><label for="invManualValue">O valor actual total de la posición (€) — opcional</label><input id="invManualValue" inputmode="decimal" placeholder="Lo que vale hoy en total" value="'+esc(v.manualValue)+'" autocomplete="off"><div class="fhelp">Úsalo si prefieres poner directamente lo que vale hoy. Si hay precio en vivo, manda el valor calculado.</div><div class="ferr" id="err-invManualValue" aria-live="polite"></div></div>'
    :'<div class="field amount-big"><label for="invManualValue">Valor actual del fondo (€)</label><input id="invManualValue" inputmode="decimal" placeholder="0,00" value="'+esc(v.manualValue)+'" autocomplete="off"><div class="ferr" id="err-invManualValue" aria-live="polite"></div></div>'
     +'<div class="field"><label for="invQty">Participaciones (opcional)</label><input id="invQty" inputmode="decimal" placeholder="Opcional" value="'+esc(v.qty)+'" autocomplete="off"><div class="ferr" id="err-invQty" aria-live="polite"></div></div>')
- +'<div class="field"><label for="invCost">Lo que metiste en total (€) — opcional</label><input id="invCost" inputmode="decimal" placeholder="Para ver si vas ganando o perdiendo" value="'+esc(v.cost)+'" autocomplete="off"><div class="ferr" id="err-invCost" aria-live="polite"></div></div>'
+ +'<div class="field"><label for="invCostInput">Lo que metiste en total (€) — opcional</label><input id="invCostInput" inputmode="decimal" placeholder="Para ver si vas ganando o perdiendo" value="'+esc(v.cost)+'" autocomplete="off"><div class="ferr" id="err-invCostInput" aria-live="polite"></div></div>'
  +'<button class="btn lime block" type="submit">'+(id?'Guardar':'Añadir posición')+'</button>'
  +(id?'<button class="btn danger block" type="button" id="invDelete">Eliminar posición</button>':'')
  +'<button class="btn ghost block" type="button" id="invCancel">Cancelar</button></form>');
@@ -961,7 +1030,7 @@ function openInvForm(id,presetType,draft){
   });
   if(currentSymbol())schedulePreview();
  }
- ['invManualPrice','invManualValue','invCost'].forEach(function(fid){
+ ['invManualPrice','invManualValue','invCostInput'].forEach(function(fid){
   var el=$('#'+fid);if(el)el.addEventListener('input',function(){fieldErr(fid,'')});
  });
  $('#invType').onchange=function(){
@@ -969,7 +1038,7 @@ function openInvForm(id,presetType,draft){
    qty:$('#invQty')?$('#invQty').value:'',
    manualPrice:$('#invManualPrice')?$('#invManualPrice').value:'',
    manualValue:$('#invManualValue')?$('#invManualValue').value:'',
-   cost:$('#invCost').value};
+   cost:$('#invCostInput').value};
   openInvForm(id,this.value,d);
  };
  $('#invCancel').onclick=closeSheet;
@@ -995,7 +1064,7 @@ function openInvForm(id,presetType,draft){
   var manualPrice=mpRaw?parseMoneyInput(mpRaw):0;
   var mvRaw=String(($('#invManualValue')||{}).value||'').trim();
   var manualValue=mvRaw?parseMoneyInput(mvRaw):0;
-  var costRaw=String(($('#invCost')||{}).value||'').trim();
+  var costRaw=String(($('#invCostInput')||{}).value||'').trim();
   var cost=costRaw?parseMoneyInput(costRaw):0;
   var firstBad=null;
   function check(fid,ok,msg){fieldErr(fid,ok?'':msg);if(!ok&&!firstBad)firstBad=fid;return ok}
@@ -1009,7 +1078,7 @@ function openInvForm(id,presetType,draft){
    check('invManualValue',manualValue>0&&isFinite(manualValue),'Pon el valor actual del fondo en euros, por ejemplo 1.250,50.');
    if(qtyRaw)check('invQty',qty>=0&&isFinite(qty),'Escribe las participaciones con números, por ejemplo 12,345.');
   }
-  if(costRaw)check('invCost',cost>=0&&isFinite(cost),'Escribe lo que metiste en euros, por ejemplo 500 o 500,50. Es opcional: también puedes dejarlo vacío.');
+  if(costRaw)check('invCostInput',cost>=0&&isFinite(cost),'Escribe lo que metiste en euros, por ejemplo 500 o 500,50. Es opcional: también puedes dejarlo vacío.');
   if(firstBad){
    var bad=$('#'+firstBad);
    if(bad){bad.focus();bad.scrollIntoView({block:'center',behavior:'smooth'})}
@@ -1044,36 +1113,38 @@ document.addEventListener('click',function(e){
 });
 var quoteLoading=false;
 function renderInvest(){
- var total=investTotal();
- var valued=DB.investments.filter(invHasValue);
- var unvalued=DB.investments.length-valued.length;
- $('#invTotal').textContent=DB.investments.length&&!valued.length?'—':eur(total);
- var cost=0,hasCost=false,costValued=0;
- DB.investments.forEach(function(i){if(i.cost>0){cost+=i.cost;hasCost=true;if(invHasValue(i))costValued+=i.cost}});
- $('#invCost').textContent=hasCost?eurSmart(cost):'—';
- if(hasCost&&valued.length){var g=total-costValued;var el=$('#invGain');el.textContent=(g>0?'+':'')+eurSmart(g)+(costValued?' ('+Math.round(g/costValued*100)+' %)':'');el.style.color=g>=0?'#b7e26b':'#ffb3b3'}
+ var sum=investmentSummary(),total=sum.displayTotal;
+ $('#invTotal').textContent=(sum.itemCount&&!(total>0))?'—':eur(total);
+ $('#invCost').textContent=sum.hasCost?eurSmart(sum.costTotal):'—';
+ if(sum.costValued>0){var g=sum.currentWithCost-sum.costValued;var el=$('#invGain');el.textContent=(g>0?'+':'')+eurSmart(g)+' ('+Math.round(g/sum.costValued*100)+' %)';el.style.color=g>=0?'#b7e26b':'#ffb3b3'}
  else{$('#invGain').textContent='—';$('#invGain').style.color=''}
- $('#invSub').textContent=DB.investments.length?((DB.investments.length+(DB.investments.length===1?' posición':' posiciones')+' · cripto, fondos y acciones')+(unvalued?(' · '+unvalued+' sin precio todavía'):'')):'Cripto · Fondos Openbank · Trade Republic';
- /* reparto */
- var byType={cripto:0,fondo:0,accion:0},present={};
- DB.investments.forEach(function(i){byType[i.type]+=invValue(i);present[i.type]=true});
- $('#invAlloc').innerHTML=DB.investments.length?('<div class="alloc">'+Object.keys(byType).filter(function(k){return present[k]}).map(function(k){
+ var subParts=[];
+ if(sum.itemCount){
+  subParts.push(sum.itemCount+(sum.itemCount===1?' posición':' posiciones')+' · cripto, fondos y acciones');
+  if(sum.countedFeatured.length)subParts.push('incluye destacado'+(sum.countedFeatured.length>1?'s ':' ')+sum.countedFeatured.map(featuredShortLabel).join(' y '));
+  if(sum.duplicateFeatured.length)subParts.push(sum.duplicateFeatured.map(featuredShortLabel).join(' y ')+' destacado ya en tu lista: contado una vez');
+  if(sum.unvaluedCount)subParts.push(sum.unvaluedCount+' sin precio todavía'+(sum.fallbackCost>0?' (se muestra lo aportado)':''));
+ }
+ $('#invSub').textContent=subParts.length?subParts.join(' · '):'Cripto · Fondos Openbank · Trade Republic';
+ /* reparto (misma fuente que el total: posiciones + destacados contados) */
+ var byType=sum.byType,present=sum.present;
+ $('#invAlloc').innerHTML=sum.itemCount?('<div class="alloc">'+Object.keys(byType).filter(function(k){return present[k]}).map(function(k){
    var pct=total?Math.round(byType[k]/total*100):0;
-   var anyValued=DB.investments.some(function(i){return i.type===k&&invHasValue(i)});
-   return'<div><div class="budget-top"><strong>'+INV_TYPES[k].group+'</strong><span class="amt">'+(anyValued?(eur(byType[k])+' · '+pct+' %'):'sin precio')+'</span></div><div class="bar"><i style="width:'+pct+'%;background:'+INV_TYPES[k].color+'"></i></div></div>';
+   return'<div><div class="budget-top"><strong>'+INV_TYPES[k].group+'</strong><span class="amt">'+(byType[k]>0?(eur(byType[k])+' · '+pct+' %'):'sin precio')+'</span></div><div class="bar"><i style="width:'+pct+'%;background:'+INV_TYPES[k].color+'"></i></div></div>';
   }).join('')+'</div>')
-  :'<div class="empty"><strong>Aún no sigues ninguna inversión</strong>Añade tu cripto, tus fondos de Openbank y tus acciones de Trade Republic con los botones de abajo.</div>';
+  :'<div class="empty"><strong>Aún no sigues ninguna inversión</strong>Añade tu cripto, tus fondos de Openbank y tus acciones de Trade Republic con los botones de abajo, o rellena los destacados BTC y S&amp;P 500 de arriba.</div>';
  /* grupos */
  var html='';
  ['cripto','fondo','accion'].forEach(function(type){
   var items=DB.investments.filter(function(i){return i.type===type});
-  if(!items.length)return;
-  var sub=items.reduce(function(s,i){return s+invValue(i)},0);
-  var anyValued=items.some(invHasValue);
-  html+='<section class="card"><div class="card-head"><div><h2>'+INV_TYPES[type].group+'</h2></div><strong>'+(anyValued?eur(sub):'—')+'</strong></div>'
+  var featItems=sum.items.filter(function(i){return i.kind==='featured'&&i.type===type});
+  if(!items.length&&!featItems.length)return;
+  var sub=byType[type]||0;
+  html+='<section class="card"><div class="card-head"><div><h2>'+INV_TYPES[type].group+'</h2></div><strong>'+(sub>0?eur(sub):'—')+'</strong></div>'
    +items.map(function(inv){
-     var has=invHasValue(inv),v=invValue(inv);
-     var gain=(has&&inv.cost>0)?v-inv.cost:null;
+     var item=sum.items.filter(function(i){return i.ref===inv})[0]||{};
+     var has=!!item.hasCurrent,v=item.current||0;
+     var gain=(has&&item.cost>0)?v-item.cost:null;
      var priceInfo='';
      if(type==='fondo')priceInfo='valor manual'+(inv.qty?' · '+fmtQty(inv.qty)+' participaciones':'');
      else if(inv.livePrice>0&&!inv.quoteError)priceInfo=eurPrice(inv.livePrice)+' / ud. <span class="badge live">en vivo</span>';
@@ -1084,14 +1155,31 @@ function renderInvest(){
      else if(inv.quoteError)priceInfo='<span class="badge warn">sin cotización ahora</span> toca ↻ Actualizar o pon un precio manual';
      else if(!inv.symbol)priceInfo='sin símbolo ni precio manual';
      else priceInfo='sin precio todavía · toca ↻ Actualizar';
+     if(item.currentFromFeatured)priceInfo='valor puesto en el destacado';
      var qtyInfo=(type!=='fondo'&&inv.qty)?(fmtQty(inv.qty)+(inv.symbol?' '+esc(inv.symbol):' uds.')+' · '):'';
      return'<button class="row-item" data-inv="'+inv.id+'"><span class="avatar" style="background:'+INV_TYPES[type].color+'22;color:'+INV_TYPES[type].color+'">'+INV_TYPES[type].icon+'</span>'
       +'<span class="row-main"><span class="t">'+esc(inv.name)+(inv.symbol?' <span class="badge">'+esc(inv.symbol)+'</span>':'')+'</span><br><span class="s">'
       +qtyInfo+priceInfo+'</span></span>'
-      +'<span class="row-amt">'+(has?eur(v):'—')+(gain!==null?'<span class="s '+(gain>=0?'pos':'neg')+'">'+(gain>0?'+':'')+eur(gain)+'</span>':'')+'</span></button>';
+      +'<span class="row-amt">'+(item.displayAmount>0?eur(item.displayAmount):'—')
+      +(gain!==null?'<span class="s '+(gain>=0?'pos':'neg')+'">'+(gain>0?'+':'')+eur(gain)+'</span>':(!has&&item.cost>0?'<span class="s">lo aportado</span>':''))
+      +'</span></button>';
+    }).join('')
+   +featItems.map(function(item){
+     var gain=(item.hasCurrent&&item.cost>0)?item.current-item.cost:null;
+     var detail=item.hasCurrent
+      ?('destacado'+(item.cost>0?' · pusiste '+eur(item.cost):'')+' · tienes ahora '+eur(item.current))
+      :('destacado · pusiste '+eur(item.cost)+' · sin valor actual todavía');
+     return'<button class="row-item" data-featured-row="'+item.key+'"><span class="avatar" style="background:'+INV_TYPES[type].color+'22;color:'+INV_TYPES[type].color+'">'+INV_TYPES[type].icon+'</span>'
+      +'<span class="row-main"><span class="t">'+(item.key==='btc'?'Bitcoin':'S&amp;P 500')+' <span class="badge">Destacado</span></span><br><span class="s">'+detail+'</span></span>'
+      +'<span class="row-amt">'+(item.displayAmount>0?eur(item.displayAmount):'—')
+      +(gain!==null?'<span class="s '+(gain>=0?'pos':'neg')+'">'+(gain>0?'+':'')+eur(gain)+'</span>':(!item.hasCurrent&&item.cost>0?'<span class="s">lo aportado</span>':''))
+      +'</span></button>';
     }).join('')+'</section>';
  });
  $('#invGroups').innerHTML=html;
+ $$('#invGroups [data-featured-row]').forEach(function(el){
+  el.onclick=function(){var c=$('#featuredCard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})};
+ });
 }
 /* ============ Destacados: BTC y S&P 500 ============ */
 var FEATURED={
@@ -1171,7 +1259,7 @@ function renderFeatured(){
    err.textContent='';err.classList.remove('show');
    DB.featured[key].invested=invested;
    DB.featured[key].current=current;
-   save();renderFeatured();toast(FEATURED[key].title+' guardado ✓');
+   save();renderAll();toast(FEATURED[key].title+' guardado ✓');
   };
  });
 }
@@ -1234,7 +1322,7 @@ function refreshFeatured(manual){
  })).then(function(){
   refreshingFeatured=false;
   if(btn){btn.disabled=false;btn.textContent='↻ Actualizar'}
-  save();renderFeatured();
+  save();renderFeatured();renderHome();renderInvest();
   var now=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
   if(status){
    if(ok&&!fail)status.textContent='Precios de hoy actualizados a las '+now+'. Se refrescan solos al abrir la app cada día.';
