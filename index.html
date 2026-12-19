@@ -151,13 +151,37 @@ a{color:var(--green)}
 .sheet h2{margin:0 0 4px;font-size:22px;letter-spacing:-.01em;line-height:1.2;overflow-wrap:anywhere}
 .sheet .sub{color:var(--muted);font-size:14px;margin:0 0 16px;line-height:1.45;overflow-wrap:anywhere}
 .form{display:grid;gap:14px;min-width:0}
-.form .fr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form .fr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
 .amount-big input{font-size:clamp(24px,8vw,30px);font-weight:800;text-align:center;min-height:64px;font-variant-numeric:tabular-nums}
 .check{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:13px 14px;font-size:14.5px;min-width:0}
 .check input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--pine)}
 .check>span{min-width:0;line-height:1.4;overflow-wrap:anywhere}
 .check .s{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .suggest{font-size:13px;color:var(--green);font-weight:700;min-height:18px;overflow-wrap:anywhere}
+.ferr{display:none;font-size:13.5px;font-weight:700;color:var(--red);line-height:1.35;overflow-wrap:anywhere}
+.ferr.show{display:block}
+.field .fhelp{font-size:13px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
+.field input.invalid{border-color:var(--red);outline:2px solid color-mix(in srgb,var(--red) 35%,transparent)}
+.quote-note{display:none;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.45;overflow-wrap:anywhere}
+.quote-note.show{display:block}
+.quote-note.ok{border-color:#bfe8cf;background:#e9f8ef;color:#14532d}
+.quote-note.err{border-color:#f3c2c2;background:#fdecec;color:#7a1f1f}
+@media (prefers-color-scheme:dark){.quote-note.ok{border-color:#1e4d36;background:#123526;color:#a7e8c3}.quote-note.err{border-color:#5c2b2b;background:#3d1d1d;color:#ffb3b3}}
+.feat-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:700px){.feat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.feat{background:var(--surface2);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0}
+.feat-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.feat-head h3{margin:0;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.feat .src{font-size:12.5px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
+.feat-price{font-size:clamp(26px,7vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:8px 0 2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.feat-change{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.feat-note{font-size:13px;color:var(--muted);line-height:1.4;margin:8px 0 0;overflow-wrap:anywhere}
+.feat-form{display:grid;gap:10px;margin-top:14px}
+.feat-form .fr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.feat-gain{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.feat-gain .v{font-weight:850;font-size:18px;font-variant-numeric:tabular-nums}
+.badge.warn{background:#fff3d6;color:#8a5a00;border-color:#f0d9a0}
+@media (prefers-color-scheme:dark){.badge.warn{background:#3d2f10;color:#ffd166;border-color:#5c4718}}
 .toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(var(--nav-h) + 26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--pine);color:#fff;padding:13px 20px;border-radius:99px;font-weight:750;z-index:90;opacity:0;pointer-events:none;transition:.25s;width:max-content;max-width:min(92vw,560px);text-align:center;line-height:1.3;overflow-wrap:anywhere;box-shadow:0 12px 30px rgba(0,0,0,.25)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 #importList,#impList{min-width:0}
@@ -335,8 +359,14 @@ a{color:var(--green)}
         <div class="hero-stat"><div class="k">Ganancia / pérdida</div><div class="v" id="invGain">—</div></div>
       </div>
     </section>
+    <section class="card" aria-label="Destacados BTC y S&amp;P 500">
+      <div class="card-head"><div><h2>Destacados: BTC y S&amp;P 500</h2><p class="hint" id="featuredStatus">Precio de hoy y tu ganancia o pérdida en cada uno.</p></div>
+      <button class="btn ghost small" id="btnRefreshFeatured">↻ Actualizar</button></div>
+      <div class="feat-grid" id="featuredGrid"></div>
+      <p class="hint" style="margin:12px 0 0">Este apartado es un seguimiento aparte: no se suma al total de arriba para no contarlo dos veces si ya tienes estas posiciones en la lista de abajo.</p>
+    </section>
     <section class="card">
-      <div class="card-head"><div><h2>Reparto</h2><p class="hint" id="quoteStatus">Cotizaciones en vivo cuando hay ticker; si no, valor manual.</p></div>
+      <div class="card-head"><div><h2>Reparto</h2><p class="hint" id="quoteStatus">Precio en vivo en euros cuando hay símbolo; si la cotización falla, se usa tu precio manual.</p></div>
       <button class="btn ghost small" id="btnRefreshQuotes">↻ Actualizar</button></div>
       <div id="invAlloc"></div>
       <div class="chips mt">
@@ -464,10 +494,22 @@ function defaultData(){return{
   {id:uid(),name:'Openbank · Segunda cuenta',initial:0,color:'#125440'},
   {id:uid(),name:'Efectivo',initial:0,color:'#8a6d1d'}
  ],
- transactions:[],investments:[],budgets:{},name:''
+ transactions:[],investments:[],budgets:{},name:'',
+ featured:{btc:{invested:null,current:null},sp500:{invested:null,current:null}}
 }}
 var DB=load();
-function load(){try{var raw=localStorage.getItem(LS_KEY);if(raw){var d=JSON.parse(raw);if(d&&d.accounts)return d}}catch(e){}return defaultData()}
+function normalizeData(d){
+ if(!d||!Array.isArray(d.accounts))return defaultData();
+ if(!Array.isArray(d.transactions))d.transactions=[];
+ if(!Array.isArray(d.investments))d.investments=[];
+ if(!d.budgets)d.budgets={};
+ if(!d.featured)d.featured={};
+ ['btc','sp500'].forEach(function(k){
+  if(!d.featured[k])d.featured[k]={invested:null,current:null};
+ });
+ return d;
+}
+function load(){try{var raw=localStorage.getItem(LS_KEY);if(raw)return normalizeData(JSON.parse(raw))}catch(e){}return defaultData()}
 function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(DB))}catch(e){toast('No se pudo guardar en este navegador')}}
 var state={view:'home',month:currentMonth(),txLimit:120,importRows:null,importSaldo:null};
 function currentMonth(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
@@ -481,6 +523,50 @@ var EUR0=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',maximumF
 function eur(n){return EUR.format(n||0)}
 function eurSmart(n){return Math.abs(n)>=1000?EUR0.format(n):EUR.format(n)}
 function parseAmount(v){if(typeof v==='number')return v;var s=String(v||'').replace(/[€\s]/g,'').trim();if(!s)return NaN;var neg=false;if(/^\(.*\)$/.test(s)){neg=true;s=s.slice(1,-1)}if(/-$/.test(s)){neg=true;s=s.slice(0,-1)}if(s.indexOf(',')>-1)s=s.replace(/\./g,'').replace(',','.');var n=parseFloat(s);return neg?-Math.abs(n):n}
+/* Cantidad/precio escritos a mano: vale coma o punto decimal (0,005 o 0.005),
+   espacios y €. En importes en euros el punto de miles español también vale (1.500). */
+function parseDecimal(v){
+ if(typeof v==='number')return v;
+ var s=String(v==null?'':v).replace(/[€\s\u00a0]/g,'').trim();
+ if(!s)return NaN;
+ var neg=false;
+ if(s.charAt(0)==='-'||s.charAt(0)==='+'){neg=s.charAt(0)==='-';s=s.slice(1)}
+ if(!/^[0-9.,]+$/.test(s))return NaN;
+ var hasDot=s.indexOf('.')>-1,hasComma=s.indexOf(',')>-1;
+ if(hasDot&&hasComma){
+  if(s.lastIndexOf(',')>s.lastIndexOf('.'))s=s.replace(/\./g,'').replace(',','.');
+  else s=s.replace(/,/g,'');
+ }else if(hasComma){
+  var parts=s.split(',');
+  if(parts.length>2)s=parts.slice(0,-1).join('')+'.'+parts[parts.length-1];
+  else s=s.replace(',','.');
+ }else if(hasDot&&s.split('.').length>2){
+  var dp=s.split('.');s=dp.slice(0,-1).join('')+'.'+dp[dp.length-1];
+ }
+ var n=parseFloat(s);
+ return isNaN(n)?NaN:(neg?-n:n);
+}
+function parseMoneyInput(v){
+ if(typeof v==='number')return v;
+ var s=String(v==null?'':v).replace(/[€\s\u00a0]/g,'').trim();
+ /* 1.500 / 60.000 en euros = miles, no decimales; 0.744 sí es decimal */
+ if(/^-?[1-9][0-9]{0,2}(\.[0-9]{3})+(,[0-9]*)?$/.test(s))s=s.replace(/\./g,'');
+ return parseDecimal(s);
+}
+function fmtQty(n){
+ if(!(n>0))return'0';
+ return new Intl.NumberFormat('es-ES',{maximumFractionDigits:8}).format(n);
+}
+function eurPrice(n){
+ if(!(n>0))return'—';
+ var dec=n>=100?2:(n>=1?4:(n>=0.01?6:8));
+ return new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:dec}).format(n);
+}
+function inputNum(n,qty){
+ if(!(n>0))return'';
+ if(qty)return n.toFixed(8).replace(/0+$/,'').replace(/\.$/,'').replace('.',',');
+ return String(n).replace('.',',');
+}
 function fmtDate(iso){var p=iso.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]);return d.toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'})}
 function monthLabel(ym){var p=ym.split('-');var d=new Date(+p[0],+p[1]-1,1);return d.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}
 function shiftMonth(ym,delta){var p=ym.split('-');var d=new Date(+p[0],+p[1]-1+delta,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
@@ -499,10 +585,16 @@ function autoCategory(concept,amount){
 function accountById(id){return DB.accounts.filter(function(a){return a.id===id})[0]}
 function accountBalance(a){var sum=a.initial||0;DB.transactions.forEach(function(t){if(t.accountId===a.id&&t.countsBalance!==false)sum+=t.amount});return sum}
 function accountsTotal(){return DB.accounts.reduce(function(s,a){return s+accountBalance(a)},0)}
+function invPrice(inv){return inv.livePrice>0?inv.livePrice:(inv.manualPrice>0?inv.manualPrice:0)}
+function invHasValue(inv){
+ if(inv.type==='fondo')return inv.manualValue>0;
+ if(inv.qty>0&&invPrice(inv)>0)return true;
+ return inv.manualValue>0;
+}
 function invValue(inv){
- if(inv.type==='fondo'&&inv.manualValue>0)return inv.manualValue;
- var price=inv.livePrice>0?inv.livePrice:(inv.manualPrice||0);
- return (inv.qty||0)*price;
+ if(inv.type==='fondo')return inv.manualValue>0?inv.manualValue:0;
+ if(inv.qty>0&&invPrice(inv)>0)return inv.qty*invPrice(inv);
+ return inv.manualValue>0?inv.manualValue:0;
 }
 function investTotal(){return DB.investments.reduce(function(s,i){return s+invValue(i)},0)}
 function catOptions(selected){return CATEGORIES.map(function(c){return'<option value="'+esc(c.name)+'"'+(c.name===selected?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}
@@ -525,6 +617,7 @@ function goto(view){
  $$('.view').forEach(function(v){v.classList.toggle('active',v.id==='view-'+view)});
  $$('[data-nav]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-nav')===view)});
  window.scrollTo({top:0,behavior:'smooth'});
+ if(view==='invest'){if(typeof refreshQuotes==='function'&&Date.now()-(window.__lastQuoteAt||0)>120000)refreshQuotes(false);if(typeof refreshFeatured==='function'&&featuredStale())refreshFeatured(false)}
 }
 $$('[data-nav]').forEach(function(b){b.addEventListener('click',function(){goto(b.getAttribute('data-nav'))})});
 document.addEventListener('click',function(e){
@@ -759,74 +852,215 @@ $('#btnAddAccount').onclick=function(){openAccountForm()};
 $('#btnAddAccountHome').onclick=function(){openAccountForm()};
 /* ============ Inversión ============ */
 var INV_TYPES={
- cripto:{label:'Cripto',group:'Criptomonedas',platform:'Cripto',icon:'₿',color:'#e07a2f',hint:'Símbolo tipo BTC, ETH o SOL: el precio en euros se busca en vivo.'},
+ cripto:{label:'Cripto',group:'Criptomonedas',platform:'Cripto',icon:'₿',color:'#e07a2f',hint:'Pon el símbolo (BTC, ETH, SOL…) y la cantidad de monedas que tienes: el precio en euros se busca en vivo y el valor se calcula solo. Lo que metiste es opcional.'},
  fondo:{label:'Fondo indexado',group:'Fondos indexados · Openbank',platform:'Openbank',icon:'◈',color:'#125440',hint:'Los fondos no cotizan en vivo aquí: actualiza su valor cuando quieras desde Openbank.'},
  accion:{label:'Acción / ETF',group:'Acciones y ETF · Trade Republic',platform:'Trade Republic',icon:'↗',color:'#2f6fed',hint:'Ticker tipo AAPL, MSFT o VWCE.DE: se busca la cotización en vivo y se convierte a euros.'}
 };
+var CRYPTO_NAMES={BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',ADA:'Cardano',DOGE:'Dogecoin',DOT:'Polkadot',LINK:'Chainlink',LTC:'Litecoin',AVAX:'Avalanche',MATIC:'Polygon',POL:'Polygon',SHIB:'Shiba Inu',UNI:'Uniswap',ATOM:'Cosmos',XLM:'Stellar',NEAR:'NEAR Protocol',ARB:'Arbitrum',OP:'Optimism',INJ:'Injective',SUI:'Sui',PEPE:'Pepe',TON:'Toncoin',TRX:'TRON',BCH:'Bitcoin Cash',ETC:'Ethereum Classic',FIL:'Filecoin',HBAR:'Hedera',APT:'Aptos',BNB:'BNB',USDT:'Tether',USDC:'USD Coin',DAI:'Dai',AAVE:'Aave',ALGO:'Algorand',VET:'VeChain',ICP:'Internet Computer',GRT:'The Graph',SAND:'The Sandbox',MANA:'Decentraland',AXS:'Axie Infinity',FTM:'Fantom',XTZ:'Tezos',EOS:'EOS',THETA:'Theta',FLOW:'Flow',EGLD:'MultiversX',KAVA:'Kava',CRV:'Curve',MKR:'Maker',SNX:'Synthetix',COMP:'Compound',LDO:'Lido DAO',RUNE:'THORChain',STX:'Stacks',IMX:'Immutable',SEI:'Sei',TIA:'Celestia',WLD:'Worldcoin',ONDO:'Ondo',RENDER:'Render',FET:'Fetch.ai',TAO:'Bittensor',KAS:'Kaspa',XMR:'Monero',ZEC:'Zcash',DASH:'Dash'};
+var CRYPTO_ALIASES={BITCOIN:'BTC',XBT:'BTC',ETHEREUM:'ETH',SOLANA:'SOL',RIPPLE:'XRP',CARDANO:'ADA',DOGECOIN:'DOGE',POLKADOT:'DOT',CHAINLINK:'LINK',LITECOIN:'LTC',AVALANCHE:'AVAX',POLYGON:'POL','SHIBA INU':'SHIB',SHIBA:'SHIB',UNISWAP:'UNI',COSMOS:'ATOM',STELLAR:'XLM',ARBITRUM:'ARB',OPTIMISM:'OP',INJECTIVE:'INJ',TONCOIN:'TON','THE OPEN NETWORK':'TON',TRON:'TRX','BITCOIN CASH':'BCH','ETHEREUM CLASSIC':'ETC',FILECOIN:'FIL',HEDERA:'HBAR',APTOS:'APT',TETHER:'USDT','USD COIN':'USDC',ALGORAND:'ALGO',VECHAIN:'VET','INTERNET COMPUTER':'ICP',MONERO:'XMR',ZCASH:'ZEC'};
+function normalizeCryptoSymbol(raw,name){
+ var s=String(raw||'').trim().toUpperCase().replace(/\s+/g,' ');
+ if(s){
+  var paren=s.match(/\(([A-Z0-9]{2,10})\)/);
+  if(paren)s=paren[1];
+  if(CRYPTO_ALIASES[s])return CRYPTO_ALIASES[s];
+  var stripped=s.replace(/[\/\-_ ]?(EUR|USD|USDT|USDC)$/,'');
+  if(stripped&&stripped!==s&&(CRYPTO_NAMES[stripped]||/[\/\-_ ]/.test(s)))s=stripped;
+  s=s.replace(/[^A-Z0-9]/g,'');
+  if(CRYPTO_ALIASES[s])return CRYPTO_ALIASES[s];
+  if(s)return s;
+ }
+ var n=String(name||'').trim().toUpperCase().replace(/\s+/g,' ');
+ if(!n)return'';
+ var np=n.match(/\(([A-Z0-9]{2,10})\)/);
+ if(np)return CRYPTO_ALIASES[np[1]]||np[1];
+ if(CRYPTO_ALIASES[n])return CRYPTO_ALIASES[n];
+ if(CRYPTO_NAMES[n])return n;
+ var first=n.split(' ')[0];
+ if(CRYPTO_ALIASES[first])return CRYPTO_ALIASES[first];
+ return'';
+}
 function openInvForm(id,presetType,draft){
- var inv=id?DB.investments.filter(function(x){return x.id===id})[0]:(draft||null);
- var type=inv?inv.type:(presetType||'cripto');
+ var existing=id?DB.investments.filter(function(x){return x.id===id})[0]:null;
+ var type=draft?presetType:(existing?existing.type:(presetType||'cripto'));
  var meta=INV_TYPES[type];
+ var v=draft||{
+  name:existing?existing.name:'',
+  symbol:existing?(existing.symbol||''):'',
+  qty:existing?inputNum(existing.qty,true):'',
+  manualPrice:existing?inputNum(existing.manualPrice):'',
+  manualValue:existing?inputNum(existing.manualValue):'',
+  cost:existing?inputNum(existing.cost):''
+ };
+ var previewPrice=0,previewSymbol='',previewToken=0,previewTimer=null;
+ function fieldErr(fid,msg){
+  var input=$('#'+fid),err=$('#err-'+fid);
+  if(input)input.classList.toggle('invalid',!!msg);
+  if(err){err.textContent=msg||'';err.classList.toggle('show',!!msg)}
+  return !msg;
+ }
+ var cryptoList=type==='cripto'?('<datalist id="cryptoSymbols">'+Object.keys(CRYPTO_NAMES).map(function(k){return'<option value="'+k+'">'+esc(CRYPTO_NAMES[k])+'</option>'}).join('')+'</datalist>'):'';
  openSheet('<h2>'+(id?'Editar posición':'Nueva posición')+'</h2><p class="sub">'+esc(meta.hint)+'</p>'
- +'<form class="form" id="invForm">'
+ +'<form class="form" id="invForm" novalidate>'
  +'<div class="field"><label for="invType">Tipo</label><select id="invType">'
  +Object.keys(INV_TYPES).map(function(k){return'<option value="'+k+'"'+(k===type?' selected':'')+'>'+INV_TYPES[k].label+' · '+INV_TYPES[k].platform+'</option>'}).join('')
  +'</select></div>'
- +'<div class="field"><label for="invName">Nombre</label><input id="invName" placeholder="'+(type==='fondo'?'Ej.: Amundi MSCI World':'Ej.: Bitcoin / Apple')+'" value="'+esc(inv?inv.name:'')+'" required></div>'
- +(type!=='fondo'?'<div class="fr"><div class="field"><label for="invSymbol">'+(type==='cripto'?'Símbolo':'Ticker')+'</label><input id="invSymbol" placeholder="'+(type==='cripto'?'BTC':'AAPL')+'" value="'+esc(inv?inv.symbol||'':'')+'" autocapitalize="characters"></div>'
-   +'<div class="field"><label for="invQty">Cantidad</label><input id="invQty" inputmode="decimal" placeholder="0,00" value="'+(inv&&inv.qty?String(inv.qty).replace('.',','):'')+'"></div></div>'
-   +'<div class="field"><label for="invManualPrice">Precio manual (€) — respaldo si no hay cotización</label><input id="invManualPrice" inputmode="decimal" placeholder="Opcional" value="'+(inv&&inv.manualPrice?String(inv.manualPrice).replace('.',','):'')+'"></div>'
-  :'<div class="field amount-big"><label for="invManualValue">Valor actual del fondo (€)</label><input id="invManualValue" inputmode="decimal" placeholder="0,00" value="'+(inv&&inv.manualValue?String(inv.manualValue).replace('.',','):'')+'"></div>'
-   +'<div class="field"><label for="invQty">Participaciones (opcional)</label><input id="invQty" inputmode="decimal" placeholder="Opcional" value="'+(inv&&inv.qty?String(inv.qty).replace('.',','):'')+'"></div>')
- +'<div class="field"><label for="invCost">Importe aportado (€) — para ver ganancia/pérdida</label><input id="invCost" inputmode="decimal" placeholder="Opcional" value="'+(inv&&inv.cost?String(inv.cost).replace('.',','):'')+'"></div>'
- +'<button class="btn lime block" type="submit">'+(inv?'Guardar':'Añadir posición')+'</button>'
+ +'<div class="field"><label for="invName">Nombre</label><input id="invName" placeholder="'+(type==='fondo'?'Ej.: Amundi MSCI World':(type==='cripto'?'Ej.: Bitcoin':'Ej.: Apple'))+'" value="'+esc(v.name)+'" autocomplete="off"><div class="ferr" id="err-invName" aria-live="polite"></div></div>'
+ +(type!=='fondo'
+   ?'<div class="fr"><div class="field"><label for="invSymbol">'+(type==='cripto'?'Símbolo':'Ticker')+'</label><input id="invSymbol" placeholder="'+(type==='cripto'?'BTC':'AAPL')+'" value="'+esc(v.symbol)+'" autocapitalize="characters" autocomplete="off" spellcheck="false"'+(type==='cripto'?' list="cryptoSymbols"':'')+'>'+cryptoList+'<div class="ferr" id="err-invSymbol" aria-live="polite"></div></div>'
+    +'<div class="field"><label for="invQty">Cantidad que tienes'+(type==='cripto'?' (monedas)':'')+'</label><input id="invQty" inputmode="decimal" placeholder="'+(type==='cripto'?'Ej.: 0,005':'Ej.: 2,5')+'" value="'+esc(v.qty)+'" autocomplete="off"><div class="ferr" id="err-invQty" aria-live="polite"></div></div></div>'
+    +'<div class="fhelp" style="margin-top:-8px">'+(type==='cripto'?'Las monedas, no los euros. Vale coma o punto: 0,005 o 0.005. El valor en euros se calcula solo con el precio en vivo.':'El número de acciones o participaciones. Vale coma o punto: 2,5 o 2.5.')+'</div>'
+    +'<div class="quote-note" id="invQuoteNote" aria-live="polite"></div>'
+    +'<div class="field"><label for="invManualPrice">Precio manual de 1 unidad (€) — opcional</label><input id="invManualPrice" inputmode="decimal" placeholder="Solo como respaldo si no hay cotización" value="'+esc(v.manualPrice)+'" autocomplete="off"><div class="ferr" id="err-invManualPrice" aria-live="polite"></div></div>'
+    +'<div class="field"><label for="invManualValue">O valor actual total de la posición (€) — opcional</label><input id="invManualValue" inputmode="decimal" placeholder="Lo que vale hoy en total" value="'+esc(v.manualValue)+'" autocomplete="off"><div class="fhelp">Úsalo si prefieres poner directamente lo que vale hoy. Si hay precio en vivo, manda el valor calculado.</div><div class="ferr" id="err-invManualValue" aria-live="polite"></div></div>'
+   :'<div class="field amount-big"><label for="invManualValue">Valor actual del fondo (€)</label><input id="invManualValue" inputmode="decimal" placeholder="0,00" value="'+esc(v.manualValue)+'" autocomplete="off"><div class="ferr" id="err-invManualValue" aria-live="polite"></div></div>'
+    +'<div class="field"><label for="invQty">Participaciones (opcional)</label><input id="invQty" inputmode="decimal" placeholder="Opcional" value="'+esc(v.qty)+'" autocomplete="off"><div class="ferr" id="err-invQty" aria-live="polite"></div></div>')
+ +'<div class="field"><label for="invCost">Lo que metiste en total (€) — opcional</label><input id="invCost" inputmode="decimal" placeholder="Para ver si vas ganando o perdiendo" value="'+esc(v.cost)+'" autocomplete="off"><div class="ferr" id="err-invCost" aria-live="polite"></div></div>'
+ +'<button class="btn lime block" type="submit">'+(id?'Guardar':'Añadir posición')+'</button>'
  +(id?'<button class="btn danger block" type="button" id="invDelete">Eliminar posición</button>':'')
  +'<button class="btn ghost block" type="button" id="invCancel">Cancelar</button></form>');
+ function currentSymbol(){
+  var raw=$('#invSymbol')?$('#invSymbol').value:'';
+  return type==='cripto'?normalizeCryptoSymbol(raw,String(($('#invName')||{}).value||'')):String(raw||'').trim().toUpperCase();
+ }
+ function quoteNote(cls,html){
+  var n=$('#invQuoteNote');if(!n)return;
+  n.className='quote-note show '+cls;n.innerHTML=html;
+ }
+ function previewQuote(){
+  if(type==='fondo')return;
+  var sym=currentSymbol();
+  var token=++previewToken;
+  previewPrice=0;previewSymbol=sym;
+  if(!sym){var n=$('#invQuoteNote');if(n)n.className='quote-note';return}
+  quoteNote('', 'Buscando el precio en vivo de <strong>'+esc(sym)+'</strong>…');
+  var p=type==='cripto'?cryptoPriceEur(sym):stockPriceEur(sym);
+  p.then(function(price){
+   if(token!==previewToken)return;
+   if(!(price>0))throw new Error('sin precio');
+   previewPrice=price;previewSymbol=sym;
+   var qty=parseDecimal($('#invQty').value);
+   var extra=(qty>0)?(' Tu cantidad vale ahora <strong>'+eur(qty*price)+'</strong>.'):'';
+   quoteNote('ok','Precio en vivo: 1 '+esc(sym)+' ≈ <strong>'+eurPrice(price)+'</strong>.'+extra);
+  }).catch(function(){
+   if(token!==previewToken)return;
+   previewPrice=0;
+   quoteNote('err','No se ha podido obtener el precio en vivo de <strong>'+esc(sym)+'</strong> ahora mismo. <strong>Puedes guardar la posición igualmente</strong>: se reintentará al abrir Inversión, y mientras tanto puedes poner un precio manual o el valor total.');
+  });
+ }
+ function schedulePreview(){clearTimeout(previewTimer);previewTimer=setTimeout(previewQuote,450)}
+ if(type!=='fondo'){
+  ['invSymbol','invName','invQty'].forEach(function(fid){
+   var el=$('#'+fid);if(el)el.addEventListener('input',function(){fieldErr(fid,'');schedulePreview()});
+  });
+  var symEl=$('#invSymbol');
+  if(symEl)symEl.addEventListener('blur',function(){
+   var sym=currentSymbol();
+   if(sym&&String(this.value||'').trim().toUpperCase()!==sym)this.value=sym;
+   if(sym&&type==='cripto'&&CRYPTO_NAMES[sym]&&$('#invName')&&!String($('#invName').value||'').trim())$('#invName').value=CRYPTO_NAMES[sym];
+  });
+  if(currentSymbol())schedulePreview();
+ }
+ ['invManualPrice','invManualValue','invCost'].forEach(function(fid){
+  var el=$('#'+fid);if(el)el.addEventListener('input',function(){fieldErr(fid,'')});
+ });
  $('#invType').onchange=function(){
-  var d={name:$('#invName').value,symbol:$('#invSymbol')?$('#invSymbol').value:'',qty:parseAmount($('#invQty').value)||0,
-   manualPrice:$('#invManualPrice')?(parseAmount($('#invManualPrice').value)||0):0,
-   manualValue:$('#invManualValue')?(parseAmount($('#invManualValue').value)||0):0,
-   cost:parseAmount($('#invCost').value)||0};
+  var d={name:$('#invName').value,symbol:$('#invSymbol')?$('#invSymbol').value:'',
+   qty:$('#invQty')?$('#invQty').value:'',
+   manualPrice:$('#invManualPrice')?$('#invManualPrice').value:'',
+   manualValue:$('#invManualValue')?$('#invManualValue').value:'',
+   cost:$('#invCost').value};
   openInvForm(id,this.value,d);
  };
  $('#invCancel').onclick=closeSheet;
  if(id)$('#invDelete').onclick=function(){
-  confirmSheet('Eliminar posición','Se eliminará «'+inv.name+'» de tu seguimiento.','Sí, eliminar',function(){
-   DB.investments=DB.investments.filter(function(x){return x.id!==inv.id});save();renderAll();toast('Posición eliminada');
+  confirmSheet('Eliminar posición','Se eliminará «'+existing.name+'» de tu seguimiento.','Sí, eliminar',function(){
+   DB.investments=DB.investments.filter(function(x){return x.id!==existing.id});save();renderAll();toast('Posición eliminada');
   });
  };
  $('#invForm').onsubmit=function(e){
   e.preventDefault();
-  var data={type:type,name:$('#invName').value.trim(),platform:meta.platform,
-   symbol:$('#invSymbol')?$('#invSymbol').value.trim().toUpperCase():'',
-   qty:parseAmount($('#invQty').value)||0,
-   manualPrice:$('#invManualPrice')?(parseAmount($('#invManualPrice').value)||0):0,
-   manualValue:$('#invManualValue')?(parseAmount($('#invManualValue').value)||0):0,
-   cost:parseAmount($('#invCost').value)||0};
-  if(id&&inv){var keepLive=(inv.symbol===data.symbol)?inv.livePrice:0;Object.assign(inv,data);inv.livePrice=keepLive}
-  else{data.id=uid();data.livePrice=0;DB.investments.push(data)}
-  save();closeSheet();renderAll();toast('Posición guardada ✓');refreshQuotes(false);
+  try{submitInvForm()}catch(err){
+   if(window.console)console.error(err);
+   toast('No se pudo guardar: '+(err&&err.message?err.message:err));
+  }
  };
+ function submitInvForm(){
+  var name=String(($('#invName')||{}).value||'').trim();
+  var symbol=type==='fondo'?'':currentSymbol();
+  if(!name&&type==='cripto'&&CRYPTO_NAMES[symbol])name=CRYPTO_NAMES[symbol];
+  var qtyRaw=String(($('#invQty')||{}).value||'').trim();
+  var qty=qtyRaw?parseDecimal(qtyRaw):0;
+  var mpRaw=String(($('#invManualPrice')||{}).value||'').trim();
+  var manualPrice=mpRaw?parseMoneyInput(mpRaw):0;
+  var mvRaw=String(($('#invManualValue')||{}).value||'').trim();
+  var manualValue=mvRaw?parseMoneyInput(mvRaw):0;
+  var costRaw=String(($('#invCost')||{}).value||'').trim();
+  var cost=costRaw?parseMoneyInput(costRaw):0;
+  var firstBad=null;
+  function check(fid,ok,msg){fieldErr(fid,ok?'':msg);if(!ok&&!firstBad)firstBad=fid;return ok}
+  check('invName',!!name,type==='fondo'?'Pon el nombre del fondo, por ejemplo Amundi MSCI World.':'Pon un nombre, por ejemplo '+(type==='cripto'?'Bitcoin.':'Apple.'));
+  if(type!=='fondo'){
+   check('invSymbol',!!symbol||manualPrice>0||manualValue>0,type==='cripto'?'Pon el símbolo, por ejemplo BTC, ETH o SOL (o un precio manual).':'Pon el ticker, por ejemplo AAPL (o un precio manual).');
+   check('invQty',(qty>0&&isFinite(qty))||manualValue>0,qtyRaw?'Escribe la cantidad con números, por ejemplo 0,005 (vale coma o punto).':'Pon la cantidad que tienes, por ejemplo 0,005. Si no la sabes, pon el valor actual total de abajo.');
+   if(mpRaw)check('invManualPrice',manualPrice>0&&isFinite(manualPrice),'Escribe un precio válido en euros, por ejemplo 44.000 o 0,74.');
+   if(mvRaw)check('invManualValue',manualValue>0&&isFinite(manualValue),'Escribe un importe válido en euros, por ejemplo 250 o 250,50.');
+  }else{
+   check('invManualValue',manualValue>0&&isFinite(manualValue),'Pon el valor actual del fondo en euros, por ejemplo 1.250,50.');
+   if(qtyRaw)check('invQty',qty>=0&&isFinite(qty),'Escribe las participaciones con números, por ejemplo 12,345.');
+  }
+  if(costRaw)check('invCost',cost>=0&&isFinite(cost),'Escribe lo que metiste en euros, por ejemplo 500 o 500,50. Es opcional: también puedes dejarlo vacío.');
+  if(firstBad){
+   var bad=$('#'+firstBad);
+   if(bad){bad.focus();bad.scrollIntoView({block:'center',behavior:'smooth'})}
+   return;
+  }
+  var data={type:type,name:name,platform:meta.platform,symbol:symbol,
+   qty:qty>0?qty:0,manualPrice:manualPrice>0?manualPrice:0,
+   manualValue:manualValue>0?manualValue:0,cost:cost>0?cost:0};
+  var fetched=(previewPrice>0&&previewSymbol===symbol)?previewPrice:0;
+  if(existing){
+   var sameQuote=existing.type===type&&existing.symbol===symbol;
+   var keepLive=sameQuote?(existing.livePrice||0):0;
+   var keepAt=sameQuote?existing.liveAt:null;
+   var keepErr=sameQuote?!!existing.quoteError:false;
+   Object.assign(existing,data);
+   existing.livePrice=fetched||keepLive;
+   existing.liveAt=fetched?new Date().toISOString():keepAt;
+   existing.quoteError=fetched?false:keepErr;
+  }else{
+   data.id=uid();data.livePrice=fetched;
+   data.liveAt=fetched?new Date().toISOString():null;
+   data.quoteError=false;
+   DB.investments.push(data);
+  }
+  save();closeSheet();renderAll();toast('Posición guardada ✓');
+  if(symbol)refreshQuotes(false);
+ }
 }
 document.addEventListener('click',function(e){
  var b=e.target.closest('[data-add-inv]');if(b)openInvForm(null,b.getAttribute('data-add-inv'));
  var r=e.target.closest('[data-inv]');if(r)openInvForm(r.getAttribute('data-inv'));
 });
+var quoteLoading=false;
 function renderInvest(){
  var total=investTotal();
- $('#invTotal').textContent=eur(total);
- var cost=0,hasCost=false;
- DB.investments.forEach(function(i){if(i.cost>0){cost+=i.cost;hasCost=true}});
+ var valued=DB.investments.filter(invHasValue);
+ var unvalued=DB.investments.length-valued.length;
+ $('#invTotal').textContent=DB.investments.length&&!valued.length?'—':eur(total);
+ var cost=0,hasCost=false,costValued=0;
+ DB.investments.forEach(function(i){if(i.cost>0){cost+=i.cost;hasCost=true;if(invHasValue(i))costValued+=i.cost}});
  $('#invCost').textContent=hasCost?eurSmart(cost):'—';
- if(hasCost){var g=total-cost;var el=$('#invGain');el.textContent=(g>0?'+':'')+eurSmart(g)+(cost?' ('+Math.round(g/cost*100)+' %)':'');el.style.color=g>=0?'#b7e26b':'#ffb3b3'}
+ if(hasCost&&valued.length){var g=total-costValued;var el=$('#invGain');el.textContent=(g>0?'+':'')+eurSmart(g)+(costValued?' ('+Math.round(g/costValued*100)+' %)':'');el.style.color=g>=0?'#b7e26b':'#ffb3b3'}
  else{$('#invGain').textContent='—';$('#invGain').style.color=''}
- $('#invSub').textContent=DB.investments.length?(DB.investments.length+(DB.investments.length===1?' posición':' posiciones')+' · cripto, fondos y acciones'):'Cripto · Fondos Openbank · Trade Republic';
+ $('#invSub').textContent=DB.investments.length?((DB.investments.length+(DB.investments.length===1?' posición':' posiciones')+' · cripto, fondos y acciones')+(unvalued?(' · '+unvalued+' sin precio todavía'):'')):'Cripto · Fondos Openbank · Trade Republic';
  /* reparto */
- var byType={cripto:0,fondo:0,accion:0};
- DB.investments.forEach(function(i){byType[i.type]+=invValue(i)});
- $('#invAlloc').innerHTML=DB.investments.length?('<div class="alloc">'+Object.keys(byType).filter(function(k){return byType[k]>0}).map(function(k){
+ var byType={cripto:0,fondo:0,accion:0},present={};
+ DB.investments.forEach(function(i){byType[i.type]+=invValue(i);present[i.type]=true});
+ $('#invAlloc').innerHTML=DB.investments.length?('<div class="alloc">'+Object.keys(byType).filter(function(k){return present[k]}).map(function(k){
    var pct=total?Math.round(byType[k]/total*100):0;
-   return'<div><div class="budget-top"><strong>'+INV_TYPES[k].group+'</strong><span class="amt">'+eur(byType[k])+' · '+pct+' %</span></div><div class="bar"><i style="width:'+pct+'%;background:'+INV_TYPES[k].color+'"></i></div></div>';
+   var anyValued=DB.investments.some(function(i){return i.type===k&&invHasValue(i)});
+   return'<div><div class="budget-top"><strong>'+INV_TYPES[k].group+'</strong><span class="amt">'+(anyValued?(eur(byType[k])+' · '+pct+' %'):'sin precio')+'</span></div><div class="bar"><i style="width:'+pct+'%;background:'+INV_TYPES[k].color+'"></i></div></div>';
   }).join('')+'</div>')
   :'<div class="empty"><strong>Aún no sigues ninguna inversión</strong>Añade tu cripto, tus fondos de Openbank y tus acciones de Trade Republic con los botones de abajo.</div>';
  /* grupos */
@@ -835,34 +1069,238 @@ function renderInvest(){
   var items=DB.investments.filter(function(i){return i.type===type});
   if(!items.length)return;
   var sub=items.reduce(function(s,i){return s+invValue(i)},0);
-  html+='<section class="card"><div class="card-head"><div><h2>'+INV_TYPES[type].group+'</h2></div><strong>'+eur(sub)+'</strong></div>'
+  var anyValued=items.some(invHasValue);
+  html+='<section class="card"><div class="card-head"><div><h2>'+INV_TYPES[type].group+'</h2></div><strong>'+(anyValued?eur(sub):'—')+'</strong></div>'
    +items.map(function(inv){
-     var v=invValue(inv);
-     var gain=inv.cost>0?v-inv.cost:null;
+     var has=invHasValue(inv),v=invValue(inv);
+     var gain=(has&&inv.cost>0)?v-inv.cost:null;
      var priceInfo='';
-     if(type==='fondo')priceInfo='valor manual'+(inv.qty?' · '+String(inv.qty).replace('.',',')+' participaciones':'');
-     else if(inv.livePrice>0)priceInfo=eur(inv.livePrice)+' / ud. <span class="badge live">en vivo</span>';
-     else if(inv.manualPrice>0)priceInfo=eur(inv.manualPrice)+' / ud. <span class="badge">manual</span>';
-     else priceInfo='sin precio todavía';
+     if(type==='fondo')priceInfo='valor manual'+(inv.qty?' · '+fmtQty(inv.qty)+' participaciones':'');
+     else if(inv.livePrice>0&&!inv.quoteError)priceInfo=eurPrice(inv.livePrice)+' / ud. <span class="badge live">en vivo</span>';
+     else if(inv.livePrice>0)priceInfo=eurPrice(inv.livePrice)+' / ud. <span class="badge warn">último precio</span>';
+     else if(quoteLoading&&inv.symbol)priceInfo='buscando precio en vivo…';
+     else if(inv.manualPrice>0)priceInfo=eurPrice(inv.manualPrice)+' / ud. <span class="badge">manual</span>'+(inv.quoteError?' <span class="badge warn">sin cotización en vivo</span>':'');
+     else if(inv.manualValue>0)priceInfo='valor manual'+(inv.quoteError?' · <span class="badge warn">sin cotización en vivo</span>':'');
+     else if(inv.quoteError)priceInfo='<span class="badge warn">sin cotización ahora</span> toca ↻ Actualizar o pon un precio manual';
+     else if(!inv.symbol)priceInfo='sin símbolo ni precio manual';
+     else priceInfo='sin precio todavía · toca ↻ Actualizar';
+     var qtyInfo=(type!=='fondo'&&inv.qty)?(fmtQty(inv.qty)+(inv.symbol?' '+esc(inv.symbol):' uds.')+' · '):'';
      return'<button class="row-item" data-inv="'+inv.id+'"><span class="avatar" style="background:'+INV_TYPES[type].color+'22;color:'+INV_TYPES[type].color+'">'+INV_TYPES[type].icon+'</span>'
       +'<span class="row-main"><span class="t">'+esc(inv.name)+(inv.symbol?' <span class="badge">'+esc(inv.symbol)+'</span>':'')+'</span><br><span class="s">'
-      +(type!=='fondo'&&inv.qty?String(inv.qty).replace('.',',')+' uds. · ':'')+priceInfo+'</span></span>'
-      +'<span class="row-amt">'+eur(v)+(gain!==null?'<span class="s '+(gain>=0?'pos':'neg')+'">'+(gain>0?'+':'')+eur(gain)+'</span>':'')+'</span></button>';
+      +qtyInfo+priceInfo+'</span></span>'
+      +'<span class="row-amt">'+(has?eur(v):'—')+(gain!==null?'<span class="s '+(gain>=0?'pos':'neg')+'">'+(gain>0?'+':'')+eur(gain)+'</span>':'')+'</span></button>';
     }).join('')+'</section>';
  });
  $('#invGroups').innerHTML=html;
 }
-/* ============ Cotizaciones en vivo ============ */
-var COINGECKO={BTC:'bitcoin',ETH:'ethereum',SOL:'solana',XRP:'ripple',ADA:'cardano',DOGE:'dogecoin',DOT:'polkadot',LINK:'chainlink',LTC:'litecoin',AVAX:'avalanche-2',MATIC:'matic-network',POL:'polygon-ecosystem-token',SHIB:'shiba-inu',UNI:'uniswap',ATOM:'cosmos',XLM:'stellar',NEAR:'near',ARB:'arbitrum',OP:'optimism',INJ:'injective-protocol',SUI:'sui',PEPE:'pepe',TON:'the-open-network',TRX:'tron',BCH:'bitcoin-cash',ETC:'ethereum-classic',FIL:'filecoin',HBAR:'hedera-hashgraph',APT:'aptos'};
-function fetchJson(url){return fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
-function cryptoPriceEur(sym){
- return fetchJson('https://api.binance.com/api/v3/ticker/price?symbol='+encodeURIComponent(sym+'EUR'))
-  .then(function(d){return parseFloat(d.price)})
-  .catch(function(){
-   var id=COINGECKO[sym];if(!id)throw new Error('sin fuente');
-   return fetchJson('https://api.coingecko.com/api/v3/simple/price?ids='+id+'&vs_currencies=eur')
-    .then(function(d){return d[id].eur});
+/* ============ Destacados: BTC y S&P 500 ============ */
+var FEATURED={
+ btc:{title:'Bitcoin',badge:'BTC',changeLabel:'en 24 h',
+  note:'Precio de 1 BTC en euros. Tu posición vale lo que pongas en «Lo que tienes ahora».'},
+ sp500:{title:'S&P 500',badge:'SPX',changeLabel:'en el día',
+  note:'Precio del índice de referencia. Tu fondo Amundi S&P 500 de Openbank puede valer distinto: el valor real de tu posición es el que pongas en «Lo que tienes ahora».'}
+};
+function featuredPriceText(key,f){
+ if(!(f.price>0))return'—';
+ if(key==='btc')return eurPrice(f.price);
+ if(f.unit==='USD')return new Intl.NumberFormat('es-ES',{style:'currency',currency:'USD'}).format(f.price);
+ return new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format(f.price)+' pts';
+}
+function featuredUpdatedText(f){
+ if(!f.fetchedAt)return'Sin precio todavía · toca ↻ Actualizar';
+ var d=new Date(f.fetchedAt);
+ var time=d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+ var sameDay=d.toDateString()===new Date().toDateString();
+ return (sameDay?'Actualizado hoy a las ':'Último precio: '+d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})+' a las ')+time+(f.source?' · '+f.source:'');
+}
+function renderFeatured(){
+ var grid=$('#featuredGrid');if(!grid)return;
+ /* conserva lo que estés escribiendo si llega un precio nuevo */
+ var draft={};
+ ['btc','sp500'].forEach(function(k){
+  ['invested','current'].forEach(function(field){
+   var el=$('#feat-'+k+'-'+field);
+   if(el)draft[k+'-'+field]=el.value;
   });
+ });
+ grid.innerHTML=['btc','sp500'].map(function(key){
+  var meta=FEATURED[key],f=DB.featured[key]||{};
+  var hasGain=f.invested!=null&&f.current!=null&&f.invested>0;
+  var gain=hasGain?f.current-f.invested:null;
+  var change=(f.changePct!=null&&isFinite(f.changePct))
+   ?'<span class="feat-change '+(f.changePct>=0?'pos':'neg')+'">'+(f.changePct>=0?'▲ +':'▼ ')+new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format(f.changePct)+' % '+meta.changeLabel+'</span>'
+   :'';
+  return'<div class="feat"><div class="feat-head"><h3>'+meta.title+' <span class="badge">'+meta.badge+'</span></h3></div>'
+   +'<div class="feat-price">'+featuredPriceText(key,f)+'</div>'
+   +(change?'<div>'+change+'</div>':'')
+   +'<div class="src">'+esc(featuredUpdatedText(f))+'</div>'
+   +'<p class="feat-note">'+esc(meta.note)+'</p>'
+   +'<form class="feat-form" data-feat-form="'+key+'" novalidate>'
+   +'<div class="fr">'
+   +'<div class="field"><label for="feat-'+key+'-invested">Lo que pusiste (€)</label><input id="feat-'+key+'-invested" inputmode="decimal" placeholder="Ej.: 500" value="'+esc(draft[key+'-invested']!=null?draft[key+'-invested']:inputNum(f.invested))+'" autocomplete="off"></div>'
+   +'<div class="field"><label for="feat-'+key+'-current">Lo que tienes ahora (€)</label><input id="feat-'+key+'-current" inputmode="decimal" placeholder="Ej.: 620" value="'+esc(draft[key+'-current']!=null?draft[key+'-current']:inputNum(f.current))+'" autocomplete="off"></div>'
+   +'</div>'
+   +'<div class="ferr" id="err-feat-'+key+'" aria-live="polite"></div>'
+   +'<button class="btn lime block" type="submit">Guardar</button></form>'
+   +'<div class="feat-gain">'+(hasGain
+      ?('Ganancia / pérdida<br><span class="v '+(gain>=0?'pos':'neg')+'">'+(gain>0?'+':'')+eur(gain)+' ('+(gain>=0?'+':'')+new Intl.NumberFormat('es-ES',{maximumFractionDigits:1}).format(gain/f.invested*100)+' %)</span><br><span class="muted small">pusiste '+eur(f.invested)+' · tienes '+eur(f.current)+'</span>')
+      :'<span class="muted">Pon lo que pusiste y lo que tienes ahora para ver tu ganancia o pérdida.</span>')
+   +'</div></div>';
+ }).join('');
+ $$('#featuredGrid [data-feat-form]').forEach(function(form){
+  form.onsubmit=function(e){
+   e.preventDefault();
+   var key=form.getAttribute('data-feat-form');
+   var invRaw=$('#feat-'+key+'-invested').value.trim();
+   var curRaw=$('#feat-'+key+'-current').value.trim();
+   var invested=invRaw?parseMoneyInput(invRaw):null;
+   var current=curRaw?parseMoneyInput(curRaw):null;
+   var err=$('#err-feat-'+key);
+   var bad=null;
+   if(invRaw&&!(invested>=0&&isFinite(invested)))bad='feat-'+key+'-invested';
+   if(curRaw&&!(current>=0&&isFinite(current)))bad=bad||'feat-'+key+'-current';
+   ['invested','current'].forEach(function(field){
+    $('#feat-'+key+'-'+field).classList.toggle('invalid','feat-'+key+'-'+field===bad);
+   });
+   if(bad){
+    err.textContent='Escribe un importe válido en euros, por ejemplo 500 o 500,50.';
+    err.classList.add('show');
+    $('#'+bad).focus();
+    return;
+   }
+   err.textContent='';err.classList.remove('show');
+   DB.featured[key].invested=invested;
+   DB.featured[key].current=current;
+   save();renderFeatured();toast(FEATURED[key].title+' guardado ✓');
+  };
+ });
+}
+function btcFeaturedPrice(){
+ return fetchJson('https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCEUR')
+  .then(function(d){return{price:validPrice(d.lastPrice),changePct:parseFloat(d.priceChangePercent),source:'Binance',unit:'EUR'}})
+  .catch(function(){
+   return fetchJson('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=eur&include_24hr_change=true')
+    .then(function(d){return{price:validPrice(d.bitcoin.eur),changePct:parseFloat(d.bitcoin.eur_24h_change),source:'CoinGecko',unit:'EUR'}});
+  })
+  .catch(function(){
+   return cryptoPriceEur('BTC',true).then(function(price){return{price:price,changePct:null,source:'Coinbase',unit:'EUR'}});
+  });
+}
+function sp500FeaturedPrice(){
+ return fetchJson('https://scanner.tradingview.com/symbol?symbol='+encodeURIComponent('SP:SPX')+'&fields=close,change,change_abs')
+  .then(function(d){return{price:validPrice(d.close),changePct:parseFloat(d.change),source:'TradingView · índice SPX',unit:'PTS'}})
+  .catch(function(){
+   return fetchJson('https://scanner.tradingview.com/symbol?symbol='+encodeURIComponent('AMEX:SPY')+'&fields=close,change,change_abs')
+    .then(function(d){return{price:validPrice(d.close),changePct:parseFloat(d.change),source:'TradingView · ETF SPY',unit:'USD'}});
+  })
+  .catch(function(){
+   return fetchWithTimeout('https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500',7000)
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
+    .then(function(csv){
+     var rows=csv.trim().split('\n').slice(1).map(function(l){return l.split(',')})
+      .filter(function(c){return c.length>1&&parseFloat(c[1])>0});
+     if(!rows.length)throw new Error('sin datos');
+     var last=parseFloat(rows[rows.length-1][1]);
+     var prev=rows.length>1?parseFloat(rows[rows.length-2][1]):null;
+     return{price:last,changePct:prev?(last/prev-1)*100:null,source:'FRED · índice S&P 500',unit:'PTS'};
+    });
+  });
+}
+function featuredStale(){
+ return ['btc','sp500'].some(function(k){
+  var f=DB.featured&&DB.featured[k];
+  if(!f||!f.fetchedAt||!(f.price>0))return true;
+  var d=new Date(f.fetchedAt);
+  return d.toDateString()!==new Date().toDateString()||Date.now()-d.getTime()>3600000;
+ });
+}
+var refreshingFeatured=false;
+function refreshFeatured(manual){
+ if(refreshingFeatured)return;
+ refreshingFeatured=true;
+ var btn=$('#btnRefreshFeatured');
+ if(btn){btn.disabled=true;btn.textContent='Actualizando…'}
+ var status=$('#featuredStatus');
+ if(status)status.textContent='Actualizando los precios de hoy…';
+ var jobs=[['btc',btcFeaturedPrice],['sp500',sp500FeaturedPrice]];
+ var ok=0,fail=0;
+ Promise.all(jobs.map(function(job){
+  return job[1]().then(function(r){
+   var f=DB.featured[job[0]];
+   f.price=r.price;f.changePct=isFinite(r.changePct)?r.changePct:null;
+   f.source=r.source;f.unit=r.unit;f.fetchedAt=new Date().toISOString();
+   ok++;
+  }).catch(function(){fail++});
+ })).then(function(){
+  refreshingFeatured=false;
+  if(btn){btn.disabled=false;btn.textContent='↻ Actualizar'}
+  save();renderFeatured();
+  var now=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  if(status){
+   if(ok&&!fail)status.textContent='Precios de hoy actualizados a las '+now+'. Se refrescan solos al abrir la app cada día.';
+   else if(ok)status.textContent='Un precio se actualizó a las '+now+'; el otro no se pudo obtener ahora y se muestra el último guardado.';
+   else status.textContent='No se pudieron obtener los precios ahora. Se muestra el último precio guardado; toca ↻ Actualizar para reintentar.';
+  }
+  if(manual)toast(ok?'Precios actualizados ✓':'Sin precios ahora mismo');
+ });
+}
+$('#btnRefreshFeatured').onclick=function(){refreshFeatured(true)};
+/* ============ Cotizaciones en vivo ============ */
+var COINGECKO={BTC:'bitcoin',ETH:'ethereum',SOL:'solana',XRP:'ripple',ADA:'cardano',DOGE:'dogecoin',DOT:'polkadot',LINK:'chainlink',LTC:'litecoin',AVAX:'avalanche-2',MATIC:'matic-network',POL:'polygon-ecosystem-token',SHIB:'shiba-inu',UNI:'uniswap',ATOM:'cosmos',XLM:'stellar',NEAR:'near',ARB:'arbitrum',OP:'optimism',INJ:'injective-protocol',SUI:'sui',PEPE:'pepe',TON:'the-open-network',TRX:'tron',BCH:'bitcoin-cash',ETC:'ethereum-classic',FIL:'filecoin',HBAR:'hedera-hashgraph',APT:'aptos',BNB:'binancecoin',USDT:'tether',USDC:'usd-coin',DAI:'dai',AAVE:'aave',ALGO:'algorand',VET:'vechain',ICP:'internet-computer',GRT:'the-graph',SAND:'the-sandbox',MANA:'decentraland',AXS:'axie-infinity',FTM:'fantom',XTZ:'tezos',EOS:'eos',THETA:'theta-token',FLOW:'flow',EGLD:'elrond-erd-2',CRV:'curve-dao-token',MKR:'maker',LDO:'lido-dao',RUNE:'thorchain',STX:'blockstack',IMX:'immutable-x',SEI:'sei-network',TIA:'celestia',WLD:'worldcoin-wld',ONDO:'ondo-finance',RENDER:'render-token',FET:'fetch-ai',TAO:'bittensor',KAS:'kaspa',XMR:'monero',ZEC:'zcash',DASH:'dash'};
+function fetchWithTimeout(url,ms){
+ if(typeof AbortController==='undefined')return fetch(url);
+ var ctrl=new AbortController();
+ var timer=setTimeout(function(){ctrl.abort()},ms||7000);
+ return fetch(url,{signal:ctrl.signal}).then(function(r){clearTimeout(timer);return r},function(e){clearTimeout(timer);throw e});
+}
+function fetchJson(url){
+ return fetchWithTimeout(url,7000).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+}
+function validPrice(n){n=parseFloat(n);if(!(n>0)||!isFinite(n))throw new Error('precio no válido');return n}
+/* Precio cripto en euros sin clave y con CORS. OJO: api.binance.com devuelve 451
+   desde España/UE, por eso se usa el espejo público data-api.binance.vision.
+   Cadena: Coinbase (EUR directo) -> Binance Vision (par EUR) ->
+   Binance Vision (par USDT convertido a EUR) -> CoinGecko -> Kraken. */
+var quoteCache={};
+function cryptoPriceEur(sym,force){
+ sym=normalizeCryptoSymbol(sym);
+ if(!sym)return Promise.reject(new Error('sin símbolo'));
+ var cached=quoteCache[sym];
+ if(!force&&cached&&Date.now()-cached.at<60000)return Promise.resolve(cached.price);
+ var sources=[
+  function(){return fetchJson('https://api.coinbase.com/v2/prices/'+encodeURIComponent(sym)+'-EUR/spot')
+   .then(function(d){return validPrice(d&&d.data&&d.data.amount)})},
+  function(){return fetchJson('https://data-api.binance.vision/api/v3/ticker/price?symbol='+encodeURIComponent(sym+'EUR'))
+   .then(function(d){return validPrice(d&&d.price)})},
+  function(){
+   if(sym==='USDT')return fetchJson('https://data-api.binance.vision/api/v3/ticker/price?symbol=EURUSDT')
+    .then(function(d){return validPrice(1/validPrice(d&&d.price))});
+   return Promise.all([
+    fetchJson('https://data-api.binance.vision/api/v3/ticker/price?symbol='+encodeURIComponent(sym+'USDT')),
+    fetchJson('https://data-api.binance.vision/api/v3/ticker/price?symbol=EURUSDT')
+   ]).then(function(r){return validPrice(validPrice(r[0].price)/validPrice(r[1].price))});
+  },
+  function(){
+   var id=COINGECKO[sym];if(!id)throw new Error('sin fuente');
+   return fetchJson('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(id)+'&vs_currencies=eur')
+    .then(function(d){return validPrice(d&&d[id]&&d[id].eur)});
+  },
+  function(){
+   var pair=(sym==='BTC'?'XBT':sym)+'EUR';
+   return fetchJson('https://api.kraken.com/0/public/Ticker?pair='+encodeURIComponent(pair))
+    .then(function(d){
+     if(d&&d.error&&d.error.length)throw new Error(d.error[0]);
+     var first=d&&d.result&&d.result[Object.keys(d.result)[0]];
+     return validPrice(first&&first.c&&first.c[0]);
+    });
+  }
+ ];
+ var chain=Promise.reject(new Error('inicio'));
+ sources.forEach(function(src){chain=chain.catch(src)});
+ return chain.then(function(price){
+  quoteCache[sym]={price:price,at:Date.now()};
+  return price;
+ });
 }
 var fxCache={};
 function fxToEur(cur){
@@ -872,11 +1310,12 @@ function fxToEur(cur){
   .then(function(d){fxCache[cur]=d.rates.EUR;return fxCache[cur]});
 }
 function stockPriceEur(ticker){
- var t=ticker.toLowerCase(),cur='USD',sym;
+ var t=String(ticker||'').trim().toLowerCase(),cur='USD',sym;
+ if(!t)return Promise.reject(new Error('sin ticker'));
  if(t.indexOf('.')>-1){sym=t;var suf=t.split('.').pop();
   cur={de:'EUR',nl:'EUR',fr:'EUR',es:'EUR',mc:'EUR',mi:'EUR',pa:'EUR',as:'EUR',uk:'GBP',l:'GBP',sw:'CHF'}[suf]||'USD';
  }else sym=t+'.us';
- return fetch('https://stooq.com/q/l/?s='+encodeURIComponent(sym)+'&f=sd2t2ohlcv&h&e=csv')
+ return fetchWithTimeout('https://stooq.com/q/l/?s='+encodeURIComponent(sym)+'&f=sd2t2ohlcv&h&e=csv',7000)
   .then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
   .then(function(csv){
    var lines=csv.trim().split('\n');if(lines.length<2)throw new Error('sin datos');
@@ -887,24 +1326,55 @@ function stockPriceEur(ticker){
 }
 var refreshing=false;
 function refreshQuotes(manual){
+ /* Normaliza símbolos ya guardados (p. ej. "Bitcoin" o "btc/eur") sin borrar nada. */
+ var changed=false;
+ DB.investments.forEach(function(inv){
+  if(inv.type==='cripto'){
+   var sym=normalizeCryptoSymbol(inv.symbol,inv.name);
+   if(sym&&sym!==inv.symbol){inv.symbol=sym;changed=true}
+  }
+ });
+ if(changed)save();
  var targets=DB.investments.filter(function(i){return i.type!=='fondo'&&i.symbol});
- if(!targets.length){if(manual)toast('Añade un ticker o símbolo para cotizar en vivo');return}
- if(refreshing)return;refreshing=true;
- $('#quoteStatus').textContent='Actualizando cotizaciones…';
+ if(!targets.length){if(manual)toast('Añade un símbolo (BTC, ETH…) para cotizar en vivo');return}
+ if(refreshing)return;refreshing=true;quoteLoading=true;
+ window.__lastQuoteAt=Date.now();
+ var btn=$('#btnRefreshQuotes');
+ if(btn){btn.disabled=true;btn.textContent='Actualizando…'}
+ $('#quoteStatus').textContent='Actualizando precios en vivo…';
+ renderInvest();
+ var byKey={};
+ targets.forEach(function(inv){
+  var key=inv.type+':'+inv.symbol;
+  if(!byKey[key])byKey[key]=[];
+  byKey[key].push(inv);
+ });
  var ok=0,fail=0;
- Promise.all(targets.map(function(inv){
-  var p=inv.type==='cripto'?cryptoPriceEur(inv.symbol):stockPriceEur(inv.symbol);
+ Promise.all(Object.keys(byKey).map(function(key){
+  var inv=byKey[key][0];
+  var p=inv.type==='cripto'?cryptoPriceEur(inv.symbol,!!manual):stockPriceEur(inv.symbol);
   return p.then(function(price){
-   if(price>0){inv.livePrice=price;inv.liveAt=new Date().toISOString();ok++}else fail++;
-  }).catch(function(){fail++});
+   if(!(price>0))throw new Error('sin precio');
+   byKey[key].forEach(function(i){i.livePrice=price;i.liveAt=new Date().toISOString();i.quoteError=false});
+   ok+=byKey[key].length;
+  }).catch(function(){
+   byKey[key].forEach(function(i){i.quoteError=true});
+   fail+=byKey[key].length;
+  });
  })).then(function(){
-  refreshing=false;save();renderAll();
+  refreshing=false;quoteLoading=false;
+  window.__lastQuoteAt=Date.now();
+  if(btn){btn.disabled=false;btn.textContent='↻ Actualizar'}
+  save();renderAll();
   var now=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
-  $('#quoteStatus').textContent=ok?('Cotizaciones actualizadas a las '+now+(fail?(' · '+fail+' sin fuente, usa precio manual'):'')):('No se pudo cotizar en vivo ahora; se usa el precio manual de cada posición.');
-  if(manual)toast(ok?'Cotizaciones actualizadas ✓':'Sin cotización en vivo ahora mismo');
+  if(ok&&!fail)$('#quoteStatus').textContent='Precios en vivo actualizados a las '+now+' · en euros.';
+  else if(ok)$('#quoteStatus').textContent='Precios actualizados a las '+now+' · '+fail+(fail===1?' posición':' posiciones')+' sin cotización ahora: se usa su precio manual o el último precio conocido.';
+  else $('#quoteStatus').textContent='No se pudo obtener el precio en vivo ahora. Tus posiciones están guardadas: se usa el precio manual o el último precio conocido. Toca ↻ Actualizar para reintentar.';
+  if(manual)toast(ok?'Precios actualizados ✓':'Sin cotización en vivo ahora mismo');
  });
 }
 $('#btnRefreshQuotes').onclick=function(){refreshQuotes(true)};
+
 /* ============ Ajustes ============ */
 function renderSettings(){
  $('#greetName').textContent=DB.name?('Hola, '+DB.name):'Hola';
@@ -931,7 +1401,7 @@ function refreshFilterOptions(){
  catSel.innerHTML='<option value="">Todas</option>'+catOptions(cv);
  accSel.innerHTML='<option value="">Todas</option>'+accountOptions(av);
 }
-function renderAll(){refreshFilterOptions();renderHome();renderTx();renderInvest();renderSettings()}
+function renderAll(){refreshFilterOptions();renderHome();renderTx();renderFeatured();renderInvest();renderSettings()}
 </script>
 <script>
 'use strict';
@@ -1105,7 +1575,7 @@ $('#jsonFile').addEventListener('change',function(){
   var data=parsed.data||parsed;
   if(!data||!Array.isArray(data.accounts)||!Array.isArray(data.transactions))throw new Error('formato');
   confirmSheet('Restaurar copia','Se reemplazarán tus datos actuales por los de la copia ('+data.transactions.length+' movimientos).','Sí, restaurar',function(){
-   DB={accounts:data.accounts,transactions:data.transactions,investments:data.investments||[],budgets:data.budgets||{},name:data.name||''};
+   DB=normalizeData({accounts:data.accounts,transactions:data.transactions,investments:data.investments||[],budgets:data.budgets||{},name:data.name||'',featured:data.featured});
    save();renderAll();goto('home');toast('Copia restaurada ✓');
   });
  }).catch(function(){toast('Ese archivo no es una copia válida')});
@@ -1137,7 +1607,8 @@ $('#monthName').onclick=function(){
 /* ============ Inicio ============ */
 $('#todayLabel').textContent=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
 renderAll();
-if(DB.investments.some(function(i){return i.type!=='fondo'&&i.symbol}))refreshQuotes(false);
+if(DB.investments.some(function(i){return i.type!=='fondo'}))refreshQuotes(false);
+if(featuredStale())refreshFeatured(false);
 </script>
 </body>
 </html>
