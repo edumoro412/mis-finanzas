@@ -21,7 +21,7 @@
   --radius:20px; --nav-h:68px;
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#0d1512;--surface:#16211c;--surface2:#1b2a23;--ink:#edf5ef;--muted:#9db3a6;--line:#26382f;--shadow:0 10px 30px rgba(0,0,0,.35);--green:#3ecf8e;--red:#ff7a7a}
+  :root{--bg:#0d1512;--surface:#16211c;--surface2:#1b2a23;--ink:#edf5ef;--muted:#9db3a6;--line:#26382f;--shadow:0 10px 30px rgba(0,0,0,.35);--green:#3ecf8e;--red:#ff7a7a;--blue:#7aa7ff}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -133,6 +133,16 @@ a{color:var(--green)}
 .seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .seg button.on.gasto{background:var(--red);color:#fff}
 .seg button.on.ingreso{background:var(--green);color:#fff}
+.seg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg.three button{font-size:14.5px;padding:6px 4px}
+.seg button.on.traspaso{background:var(--blue);color:#fff}
+.transfer-note{display:none;border:1px solid #bcd0f7;background:#e9f0fe;color:#1d3f7a;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.transfer-note.show{display:block}
+@media (prefers-color-scheme:dark){.transfer-note{border-color:#2c4a7d;background:#16283f;color:#b9d2fb}}
+.badge.transfer{background:#e3ecfd;color:#1d4fb8;border-color:#bcd0f7}
+@media (prefers-color-scheme:dark){.badge.transfer{background:#16283f;color:#9dbffa;border-color:#2c4a7d}}
+.row-amt.transfer,.transfer-amt{color:var(--blue)}
+.transfer-month-note{font-size:13px;color:var(--muted);margin:-6px 2px 14px;line-height:1.4;overflow-wrap:anywhere}
 .chips{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
 .chip{border:1px solid var(--line);background:var(--surface2);border-radius:99px;padding:8px 14px;font-weight:700;font-size:14px;min-height:40px;max-width:100%;text-align:center;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
 .chip.on{background:var(--pine);color:#fff;border-color:var(--pine)}
@@ -296,16 +306,18 @@ a{color:var(--green)}
       <button class="mname" id="monthName" aria-label="Elegir mes"></button>
       <button class="chev" id="monthNext" aria-label="Mes siguiente">›</button>
     </div>
+    <div id="monthReset" style="display:none;margin:-4px 0 12px;text-align:center"></div>
 
     <section class="cards3" aria-label="Resumen del mes">
       <div class="stat"><div class="k">Ingresos</div><div class="v pos" id="statIncome">0 €</div><div class="d" id="statIncomeN"></div></div>
       <div class="stat"><div class="k">Gastos</div><div class="v neg" id="statExpense">0 €</div><div class="d" id="statExpenseN"></div></div>
       <div class="stat"><div class="k">Balance</div><div class="v" id="statBalance">0 €</div><div class="d" id="statSaving"></div></div>
     </section>
+    <div class="transfer-month-note" id="statTransferNote" style="display:none"></div>
 
     <div class="grid2">
       <section class="card">
-        <div class="card-head"><div><h2>¿En qué gastas?</h2><p class="hint">Gasto por categorías del mes elegido.</p></div></div>
+        <div class="card-head"><div><h2>¿En qué gastas?</h2><p class="hint" id="catChartHint">Rosco de gastos del mes elegido.</p></div></div>
         <div id="catChart"></div>
       </section>
       <div>
@@ -337,7 +349,7 @@ a{color:var(--green)}
       <div class="filters">
         <div class="search"><span>⌕</span><input id="fSearch" type="search" placeholder="Buscar concepto, categoría, cuenta…" aria-label="Buscar movimientos"></div>
         <div class="fr">
-          <div class="field"><label for="fType">Tipo</label><select id="fType"><option value="">Todos</option><option value="gasto">Gastos</option><option value="ingreso">Ingresos</option></select></div>
+          <div class="field"><label for="fType">Tipo</label><select id="fType"><option value="">Todos</option><option value="gasto">Gastos</option><option value="ingreso">Ingresos</option><option value="traspaso">⇄ Traspasos</option></select></div>
           <div class="field"><label for="fCategory">Categoría</label><select id="fCategory"><option value="">Todas</option></select></div>
           <div class="field"><label for="fAccount">Cuenta</label><select id="fAccount"><option value="">Todas</option></select></div>
           <div class="field"><label for="fMonth">Mes</label><input type="month" id="fMonth"></div>
@@ -452,41 +464,72 @@ a{color:var(--green)}
 var LS_KEY='mis-finanzas-v1';
 var CATEGORIES=[
  {name:'Alimentación',color:'#1d8a5f',icon:'Al'},
- {name:'Restaurantes y bares',color:'#e07a2f',icon:'Re'},
+ {name:'Comidas y restaurantes',color:'#e07a2f',icon:'Co'},
  {name:'Transporte',color:'#2f6fed',icon:'Tr'},
- {name:'Vivienda',color:'#7a4fd0',icon:'Vi'},
+ {name:'Bizum',color:'#0aa6a6',icon:'Bz'},
+ {name:'Tiendas y compras',color:'#8a6d1d',icon:'Ti'},
  {name:'Servicios y suministros',color:'#0e9bb5',icon:'Se'},
+ {name:'Vivienda',color:'#7a4fd0',icon:'Vi'},
  {name:'Salud',color:'#d6457a',icon:'Sa'},
+ {name:'Deporte',color:'#65a30d',icon:'De'},
  {name:'Ocio',color:'#c94f9e',icon:'Oc'},
- {name:'Compras',color:'#8a6d1d',icon:'Co'},
  {name:'Suscripciones',color:'#5b5bd6',icon:'Su'},
  {name:'Viajes',color:'#0091a8',icon:'Via'},
  {name:'Educación',color:'#4a7c2f',icon:'Ed'},
  {name:'Impuestos y tasas',color:'#666f7a',icon:'Im'},
+ {name:'Comisiones',color:'#b45309',icon:'Cm'},
+ {name:'Transferencias',color:'#64748b',icon:'Tf'},
  {name:'Inversión',color:'#0c3b2e',icon:'In'},
- {name:'Transferencia entre cuentas',color:'#9aa5a0',icon:'⇄'},
+ {name:'Traspaso entre cuentas',color:'#2f6fed',icon:'⇄'},
  {name:'Nómina',color:'#1d8a5f',icon:'€'},
  {name:'Otros ingresos',color:'#3aa655',icon:'+'},
  {name:'Otros gastos',color:'#98a29c',icon:'•'}
 ];
-var NON_STAT={'Transferencia entre cuentas':1,'Inversión':1};
+/* Nombres antiguos de categoría que pueden venir en datos ya guardados. */
+var LEGACY_CATEGORIES={'Restaurantes y bares':'Comidas y restaurantes','Compras':'Tiendas y compras'};
+/* Traspaso entre cuentas: mover dinero entre cuentas propias no es gasto ni
+   ingreso. La categoría antigua «Transferencia entre cuentas» se sigue
+   reconociendo tal cual en los datos ya guardados, sin tocarlos. */
+var TRANSFER_CAT='Traspaso entre cuentas';
+var LEGACY_TRANSFER_CAT='Transferencia entre cuentas';
+var NON_STAT={'Traspaso entre cuentas':1,'Transferencia entre cuentas':1,'Inversión':1};
 var CATMAP={}; CATEGORIES.forEach(function(c){CATMAP[c.name]=c});
+CATMAP[LEGACY_TRANSFER_CAT]=CATMAP[TRANSFER_CAT];
+function isTransferCategory(name){return name===TRANSFER_CAT||name===LEGACY_TRANSFER_CAT}
+function isTransfer(t){return !!t&&(t.type==='traspaso'||isTransferCategory(t.category))}
+/* Salidas y entradas por separado: si están las dos patas de un traspaso
+   (−300 en una cuenta y +300 en la otra) no se suma dos veces lo movido. */
+function transferSummaryText(list){
+ var out=0,inn=0;
+ list.forEach(function(t){if(t.amount<0)out+=-t.amount;else inn+=t.amount});
+ var parts=[];
+ if(out>0)parts.push('salidas '+eur(out));
+ if(inn>0)parts.push('entradas '+eur(inn));
+ return parts.join(' · ');
+}
+/* El orden manda: la primera categoría con una palabra en el concepto gana.
+   Por eso Inversión va antes que Suscripciones («SUSCRIPCION AMUNDI…» es
+   inversión), Comidas antes que Transporte («UBER *EATS» no es un viaje) y
+   Transferencias casi al final (una transferencia a tu club es Deporte, a tu
+   ayuntamiento es Impuestos; solo si nada más encaja es Transferencias). */
 var KEYWORDS=[
- ['Suscripciones',['netflix','spotify','hbo','max.com','disney','prime video','youtube','apple.com/bill','icloud','openai','chatgpt','claude','microsoft 365','google storage','google one','dazn','movistar plus','filmin','audible','kindle','patreon','twitch','playstation plus','xbox game pass','nintendo switch online']],
- ['Alimentación',['mercadona','carrefour','lidl','aldi','supermercado','alcampo','eroski','consum','ahorramas','dia ','hipercor','bonpreu','condis','froiz','gadis','masymas','bm supermercados','supercor','la sirena','costco']],
- ['Restaurantes y bares',['restaurante','cafeteria','cafetería','mcdonald','burger king','telepizza','dominos','glovo','uber eats','just eat','deliveroo','kfc','taco bell','vips','ginos','foster','starbucks','100 montaditos','tagliatella','pans & company','rodilla','bar ','cerveceria','pizzeria','sushi','kebab']],
- ['Transporte',['renfe','metro de madrid','emt ','consorcio transportes','abono transporte','uber','cabify','bolt','free now','repsol','cepsa','galp','shell','bp ','gasolinera','parking','aparcamiento','peaje','autopista','itv ','taller','norauto','feu vert','cercanias','alsa','flixbus','blablacar','lime','tier mobility']],
- ['Vivienda',['alquiler','hipoteca','comunidad de propietarios','administrador de fincas','fianza','seguro hogar','seguro de hogar']],
- ['Servicios y suministros',['endesa','iberdrola','naturgy','repsol luz','totalenergies','vodafone','movistar','orange','yoigo','digi','masmovil','pepephone','o2 ','canal de isabel','aguas de','factura luz','factura agua','fibra','telefono','teléfono']],
- ['Salud',['farmacia','clinica','clínica','dentista','dental','hospital','sanitas','adeslas','asisa','dkv','fisioterapia','optica','óptica','psicolog','medico','médico','quiron','hm hospitales']],
- ['Ocio',['cine','cinesa','yelmo','teatro','steam','playstation','xbox','nintendo','ticketmaster','entradas','concierto','gimnasio','basic-fit','altafit','mcfit','padel','pádel','decathlon ocio']],
- ['Compras',['amazon','zara','h&m','ikea','media markt','mediamarkt','el corte ingles','el corte inglés','decathlon','shein','aliexpress','fnac','pccomponentes','leroy merlin','bricomart','mango','bershka','pull&bear','stradivarius','primark','sephora','druni','apple store','mi.com','xiaomi']],
+ ['Inversión',['amundi','fondo indexado','fondos indexados','fondo de inversion','suscripcion fondo','criptoactivos','compra de cripto','bitcoin','trade republic','coinbase','binance','kraken','bit2me','openbank fondos','roboadvisor','indexa','myinvestor','degiro','etoro','revolut invest','s&p 500','msci']],
+ ['Suscripciones',['apple.com/bill','netflix','spotify','hbo','max.com','disney','prime video','youtube','icloud','openai','chatgpt','claude','microsoft 365','google storage','google one','dazn','movistar plus','filmin','audible','kindle','patreon','twitch','playstation plus','xbox game pass','nintendo switch online','steam','uber *one','uber one','expnavalu2','cloudflare','namecheap','name-cheap','hosting']],
+ ['Comidas y restaurantes',['uber *eats','uber eats','ubereats','glovo','just eat','deliveroo','five guys','burger','mcdonald','kfc','taco bell','telepizza','pizza','dominos','vips','cafeteria','kebab','hosteleria','restaurante','marisqueria','chalito','don soba','daily planet','tagliatella','100 montaditos','starbucks','rodilla','pans & company','cerveceria','pizzeria','sushi','foster','ginos','bbq','udon','mc donalds','meson','restauracion','tapas','churreria','coffee','coffe','burrito','tacos','pinchos','llaollao','heladeria','panaderia','pasteleria','asador','taberna','tasca','food','bar ']],
+ ['Transporte',['app crtm','crtm','bonobus','abono transporte','consorcio transportes','metro de madrid','renfe','cercanias','uber *trip','uber trip','uber','cabify','bolt','free now','taxi','costco gas','gasolina','gasolinera','eess','estacion de servicio','repsol','cepsa','galp','shell','bp ','parking','aparcamiento','peaje','autopista','itevelesa','itv ','taller','norauto','feuvert','feu vert','autoescuela','auto escuelas','alsa','flixbus','blablacar','lime','tier mobility','emt ','parkin']],
+ ['Alimentación',['ahorramas','supercor','carrefour','carref','mercadona','lidl','aldi',' dia ','supermercado','alcampo','eroski','consum','hipercor','bonpreu','condis','froiz','gadis','masymas','bm supermercados','la sirena','minimarket','mini market','primaprix','pingo doce','frutos secos','costco']],
+ ['Deporte',['union deportiva','deportiva','deporte','depor','decathlon','gimnasio','basic-fit','altafit','mcfit','padel','polideportivo','club de futbol']],
+ ['Salud',['farmacia','sanadent','clinica','dentista','dental','hospital','sanitas','adeslas','asisa','dkv','fisioterapia','optica','psicolog','medico','quiron','hm hospitales']],
+ ['Educación',['digitech','gm quality','universidad','master','matricula','academia','udemy','coursera','platzi','escuela','colegio','curso','english','ingles','glish','threejs']],
+ ['Vivienda',['alquiler','hipoteca','comunidad de propietarios','administrador de fincas','fianza','seguro hogar','seguro de hogar','leroy merlin','bricomart']],
+ ['Servicios y suministros',['barberia','peluqueria','endesa','iberdrola','naturgy','repsol luz','totalenergies','vodafone','movistar','orange','yoigo','digi ','masmovil','pepephone','o2 ','canal de isabel','aguas de','factura luz','factura agua','fibra','telefono']],
+ ['Ocio',['hipodromo','cine','cinesa','yelmo','teatro','playstation','xbox','nintendo','ticketmaster','entradas','concierto','groupon','taquillas','atracciones','eneba']],
+ ['Tiendas y compras',['amazon','zara','h&m','ikea','media markt','mediamarkt','el corte ingles','shein','aliexpress','fnac','pccomponentes','mango','bershka','pull&bear','stradivarius','primark','sephora','druni','apple store','mi.com','xiaomi','douglas','belros','rhode','souvenirs','tiger','pandora','hm es','www.']],
  ['Viajes',['ryanair','iberia','vueling','easyjet','air europa','booking','airbnb','hotel','hostal','expedia','edreams','aena','duty free']],
- ['Educación',['universidad','master','máster','matricula','matrícula','academia','udemy','coursera','platzi','escuela','colegio','curso']],
- ['Impuestos y tasas',['hacienda','aeat','agencia tributaria','seguridad social','tgss','ayuntamiento','dgt ','multa','ibi ','tasa ','impuesto']],
- ['Inversión',['trade republic','coinbase','binance','kraken','bit2me','openbank fondos','fondo indexado','roboadvisor','indexa','myinvestor','degiro','etoro','revolut invest']],
- ['Nómina',['nomina','nómina','salario','haberes','sueldo']],
- ['Transferencia entre cuentas',['traspaso entre cuentas','transferencia entre cuentas','traspaso a cuenta','ingreso en efectivo','reintegro cajero','retirada cajero']]
+ ['Impuestos y tasas',['hacienda','aeat','agencia tributaria','seguridad social','tgss','ayuntamiento','ayto','dgt ','multa','ibi ','tasa ','impuesto','consula','embajada']],
+ ['Nómina',['nomina','salario','haberes','sueldo']],
+ ['Transferencias',['transferencia','transf.','transf ','revolut']],
+ ['Traspaso entre cuentas',['traspaso','transferencia entre cuentas','entre mis cuentas','mi otra cuenta','cuenta propia','mismo titular','ingreso en efectivo','reintegro cajero','retirada cajero']]
 ];
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,9)}
 function defaultData(){return{
@@ -512,7 +555,7 @@ function normalizeData(d){
 }
 function load(){try{var raw=localStorage.getItem(LS_KEY);if(raw)return normalizeData(JSON.parse(raw))}catch(e){}return defaultData()}
 function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(DB))}catch(e){toast('No se pudo guardar en este navegador')}}
-var state={view:'home',month:currentMonth(),txLimit:120,importRows:null,importSaldo:null};
+var state={view:'home',month:currentMonth(),monthTouched:false,txLimit:120,importRows:null,importSaldo:null};
 function currentMonth(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 function todayISO(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 /* ============ Utilidades ============ */
@@ -573,16 +616,81 @@ function monthLabel(ym){var p=ym.split('-');var d=new Date(+p[0],+p[1]-1,1);retu
 function shiftMonth(ym,delta){var p=ym.split('-');var d=new Date(+p[0],+p[1]-1+delta,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 function normalize(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim()}
 function normalizeKeep(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+function looksLikeOwnTransfer(t){
+ var phrases=['traspaso','entre cuentas','mis cuentas','mi otra cuenta','otra cuenta mia','cuenta propia','cuentas propias','mismo titular','transferencia interna','ingreso en efectivo','reintegro cajero','retirada cajero'];
+ for(var i=0;i<phrases.length;i++){if(t.indexOf(phrases[i])>-1)return true}
+ /* Transferencia a favor del propio titular: el concepto trae tu nombre
+    (el de Ajustes) junto a «transferencia». Con nombre y apellidos se
+    piden dos palabras coincidentes para no marcar transferencias a otra
+    persona con tu mismo nombre de pila. */
+ if(t.indexOf('transferencia')<0&&t.indexOf('transf')<0)return false;
+ var tokens=normalize(DB&&DB.name).split(' ').filter(function(w){return w.length>=3&&['de','del','la','las','los'].indexOf(w)<0});
+ if(!tokens.length)return false;
+ var matched=tokens.filter(function(w){return new RegExp('(^|[^a-z0-9])'+w+'([^a-z0-9]|$)').test(t)}).length;
+ return matched>=Math.min(tokens.length,2);
+}
 function autoCategory(concept,amount){
  var t=' '+normalize(concept)+' ';
+ if(looksLikeOwnTransfer(t))return TRANSFER_CAT;
+ /* Bizum: nunca se sabe en qué se gastó, así que es su propia categoría,
+    tanto si sale como si entra (salvo traspaso a tu otra cuenta, arriba). */
+ if(t.indexOf('bizum')>-1)return'Bizum';
+ /* Comisión bancaria antes que Inversión: «Comision por compra de
+    criptoactivos» es una comisión, no la inversión en sí. */
+ if(t.indexOf('comision')>-1||t.indexOf('gastos de mantenimiento')>-1||t.indexOf('mantenimiento de cuenta')>-1)return'Comisiones';
+ /* Gasolina (también la de Costco) es Transporte, no supermercado. */
+ if(t.indexOf('costco gas')>-1||t.indexOf('gasolina')>-1||t.indexOf('gasolinera')>-1)return'Transporte';
+ if(t.indexOf('repsol luz')>-1||t.indexOf('repsol gas')>-1)return'Servicios y suministros';
+ if(/(^| )bk[0-9]/.test(t))return'Comidas y restaurantes'; /* BK29428 = Burger King */
+ if(/(^| )h m([ ,]|$)/.test(t))return'Tiendas y compras'; /* H M = H&M */
+ if(/(^| )tb([0-9 ]|$)/.test(t))return'Comidas y restaurantes'; /* TB2807 = Taco Bell */
  for(var i=0;i<KEYWORDS.length;i++){var cat=KEYWORDS[i][0],words=KEYWORDS[i][1];
   for(var j=0;j<words.length;j++){if(t.indexOf(normalizeKeep(words[j]))>-1){
    if(cat==='Nómina'&&amount<0)continue;
    return cat;
   }}}
- if(amount>0){if(/bizum/.test(t))return'Otros ingresos';if(/transferencia|transf/.test(t))return'Otros ingresos';return'Otros ingresos'}
- return'Otros gastos';
+ return amount>0?'Otros ingresos':'Otros gastos';
 }
+/* Correcciones seguras sobre categorías que la versión anterior asignaba
+   mal por sus propias reglas (gasolina de Costco como supermercado, Uber
+   Eats como transporte…). Solo estas: el resto no se toca. */
+function strongRecategory(concept){
+ var t=' '+normalize(concept)+' ';
+ if(t.indexOf('bizum')>-1)return'Bizum';
+ if(t.indexOf('costco gas')>-1||t.indexOf('gasolina')>-1)return'Transporte';
+ if(t.indexOf('uber *eats')>-1||t.indexOf('uber eats')>-1)return'Comidas y restaurantes';
+ if(t.indexOf('uber *one')>-1)return'Suscripciones';
+ if(t.indexOf('decathlon')>-1)return'Deporte';
+ if(t.indexOf('leroy merlin')>-1)return'Vivienda';
+ return null;
+}
+/* Al abrir la app: renombra categorías antiguas y reclasifica con las
+   reglas nuevas los movimientos que sigan en «Otros gastos»/«Otros
+   ingresos» (así el 80 % de Otros se reparte solo, sin reimportar).
+   No toca traspasos ni lo que hayas categorizado a mano (categoryManual). */
+function reclassifyStored(){
+ var changed=false;
+ DB.transactions.forEach(function(t){
+  if(LEGACY_CATEGORIES[t.category]){t.category=LEGACY_CATEGORIES[t.category];changed=true}
+  if(t.categoryManual||isTransfer(t))return;
+  var next=null;
+  if(t.category==='Otros gastos'||t.category==='Otros ingresos'||!t.category)next=autoCategory(t.concept,t.amount);
+  else next=strongRecategory(t.concept);
+  if(next&&next!==t.category){
+   t.category=next;
+   if(next===TRANSFER_CAT)t.type='traspaso';
+   changed=true;
+  }
+ });
+ Object.keys(LEGACY_CATEGORIES).forEach(function(old){
+  if(DB.budgets[old]!=null){
+   if(DB.budgets[LEGACY_CATEGORIES[old]]==null)DB.budgets[LEGACY_CATEGORIES[old]]=DB.budgets[old];
+   delete DB.budgets[old];changed=true;
+  }
+ });
+ if(changed)save();
+}
+reclassifyStored();
 function accountById(id){return DB.accounts.filter(function(a){return a.id===id})[0]}
 function accountBalance(a){var sum=a.initial||0;DB.transactions.forEach(function(t){if(t.accountId===a.id&&t.countsBalance!==false)sum+=t.amount});return sum}
 function accountsTotal(){return DB.accounts.reduce(function(s,a){return s+accountBalance(a)},0)}
@@ -658,7 +766,7 @@ function investmentSummary(){
  return sum;
 }
 function investTotal(){return investmentSummary().displayTotal}
-function catOptions(selected){return CATEGORIES.map(function(c){return'<option value="'+esc(c.name)+'"'+(c.name===selected?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}
+function catOptions(selected){var sel=isTransferCategory(selected)?TRANSFER_CAT:selected;return CATEGORIES.map(function(c){return'<option value="'+esc(c.name)+'"'+(c.name===sel?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}
 function accountOptions(selected){return DB.accounts.map(function(a){return'<option value="'+a.id+'"'+(a.id===selected?' selected':'')+'>'+esc(a.name)+'</option>'}).join('')}
 var toastTimer=null;
 function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show')},2800)}
@@ -712,9 +820,20 @@ function renderHome(){
   $('#obImport').onclick=function(){$('#importFile').click()};
   $('#obInvest').onclick=function(){goto('invest')};
  }
- /* mes */
+ /* mes: por defecto el mes actual (al empezar enero pasa solo a enero y
+    empieza de cero; los meses anteriores quedan guardados con ‹ ›) */
  $('#monthName').textContent=monthLabel(state.month);
- var txs=monthTx(state.month).filter(function(t){return!NON_STAT[t.category]});
+ var isCurrentMonth=state.month===currentMonth();
+ var resetEl=$('#monthReset');
+ if(isCurrentMonth){resetEl.style.display='none';resetEl.innerHTML=''}
+ else{
+  resetEl.style.display='block';
+  resetEl.innerHTML='<button type="button" class="chip" id="monthResetBtn">Estás viendo '+esc(monthLabel(state.month))+' · Volver a '+esc(monthLabel(currentMonth()))+'</button>';
+  $('#monthResetBtn').onclick=function(){state.month=currentMonth();state.monthTouched=false;renderHome()};
+ }
+ var hintEl=$('#catChartHint');
+ if(hintEl)hintEl.textContent='Rosco de gastos de '+monthLabel(state.month)+'. Bizum va aparte e Inversión y los traspasos no cuentan como gasto.';
+ var txs=monthTx(state.month).filter(function(t){return!NON_STAT[t.category]&&!isTransfer(t)});
  var income=0,expense=0,nIn=0,nOut=0;
  txs.forEach(function(t){if(t.amount>0){income+=t.amount;nIn++}else{expense+=-t.amount;nOut++}});
  $('#statIncome').textContent=eurSmart(income);
@@ -724,6 +843,14 @@ function renderHome(){
  $('#statIncomeN').textContent=nIn?(nIn+(nIn===1?' ingreso':' ingresos')):'sin ingresos';
  $('#statExpenseN').textContent=nOut?(nOut+(nOut===1?' gasto':' gastos')):'sin gastos';
  $('#statSaving').textContent=income>0?('ahorras el '+Math.round(bal/income*100)+' %'):'';
+ var monthTransfers=monthTx(state.month).filter(isTransfer);
+ var monthInvest=monthTx(state.month).filter(function(t){return t.category==='Inversión'&&!isTransfer(t)});
+ var notes=[];
+ if(monthTransfers.length)notes.push('<span class="badge transfer">⇄ Traspaso</span> '+monthTransfers.length+(monthTransfers.length===1?' traspaso':' traspasos')+' entre tus cuentas este mes ('+transferSummaryText(monthTransfers)+'): no cuentan como gasto ni como ingreso.');
+ if(monthInvest.length)notes.push('<span class="badge">Inversión</span> '+transferSummaryText(monthInvest)+' invertidos este mes (fondos, cripto…): es dinero invertido, no gastado, y queda fuera del rosco.');
+ var noteEl=$('#statTransferNote');
+ if(notes.length){noteEl.style.display='block';noteEl.innerHTML=notes.join('<br>')}
+ else{noteEl.style.display='none';noteEl.innerHTML=''}
  renderCatChart(txs,expense);
  renderBudgetHome(txs);
  $('#accountsHome').innerHTML=DB.accounts.map(accountRow).join('')||'<div class="empty">Sin cuentas. Añade la primera.</div>';
@@ -742,10 +869,10 @@ function accountRow(a){
 function bindAccountRows(sel){$$(sel+' [data-account]').forEach(function(el){el.onclick=function(){openAccountForm(el.getAttribute('data-account'))}})}
 function renderCatChart(txs,totalExpense){
  var byCat={};
- txs.forEach(function(t){if(t.amount<0)byCat[t.category]=(byCat[t.category]||0)-t.amount});
+ txs.forEach(function(t){if(t.amount<0&&!NON_STAT[t.category]&&!isTransfer(t))byCat[t.category]=(byCat[t.category]||0)-t.amount});
  var rows=Object.keys(byCat).map(function(k){return{name:k,amt:byCat[k]}}).sort(function(a,b){return b.amt-a.amt});
  var box=$('#catChart');
- if(!rows.length){box.innerHTML='<div class="empty"><strong>Sin gastos este mes</strong>Cuando registres gastos verás aquí en qué se te va el dinero.</div>';return}
+ if(!rows.length){box.innerHTML='<div class="empty"><strong>Sin gastos en '+esc(monthLabel(state.month))+'</strong>El rosco empieza de cero cada mes. Cuando registres gastos de este mes verás aquí en qué se te va el dinero; los meses anteriores están con las flechas ‹ › de arriba.</div>';return}
  /* donut */
  var R=70,C=2*Math.PI*R,offset=0,segs='';
  rows.forEach(function(r){
@@ -767,12 +894,12 @@ function renderCatChart(txs,totalExpense){
   +'<div class="callouts"><div class="callout"><div class="k">Donde más gastas</div><div class="v">'+esc(most.name)+'</div><div class="muted small">'+eur(most.amt)+' este mes</div></div>'
   +'<div class="callout"><div class="k">Donde menos</div><div class="v">'+esc(least.name)+'</div><div class="muted small">'+eur(least.amt)+' este mes</div></div></div>';
 }
-function spentByCat(txs){var m={};txs.forEach(function(t){if(t.amount<0)m[t.category]=(m[t.category]||0)-t.amount});return m}
+function spentByCat(txs){var m={};txs.forEach(function(t){if(t.amount<0&&!NON_STAT[t.category]&&!isTransfer(t))m[t.category]=(m[t.category]||0)-t.amount});return m}
 function renderBudgetHome(txs){
  var spent=spentByCat(txs);
  var names=Object.keys(DB.budgets).filter(function(k){return DB.budgets[k]>0});
  var box=$('#budgetHome');
- if(!names.length){box.innerHTML='<div class="empty" style="padding:14px"><strong>Sin presupuestos todavía</strong>Pon un límite a Alimentación, Ocio o lo que quieras controlar.</div>';return}
+ if(!names.length){box.innerHTML='<div class="empty" style="padding:14px"><strong>Sin presupuestos todavía</strong>Pon un límite a Comidas y restaurantes, Bizum, Ocio o lo que quieras controlar.</div>';return}
  box.innerHTML=names.map(function(name){
   var limit=DB.budgets[name],used=spent[name]||0,pct=Math.min(100,Math.round(used/limit*100));
   var over=used>limit,col=over?'var(--red)':(pct>=80?'#e07a2f':'var(--green)');
@@ -783,29 +910,43 @@ function renderBudgetHome(txs){
 }
 /* ============ Movimientos ============ */
 function txRow(t){
- var cat=CATMAP[t.category]||{color:'#999',icon:'•'};
+ var transfer=isTransfer(t);
+ var cat=transfer?CATMAP[TRANSFER_CAT]:(CATMAP[t.category]||{color:'#999',icon:'•'});
  var acc=accountById(t.accountId);
+ var sub=transfer?('<span class="badge transfer">⇄ Traspaso</span>'+(acc?' · '+esc(acc.name):''))
+  :(esc(t.category)+(acc?' · '+esc(acc.name):''));
  return'<button class="row-item" data-tx="'+t.id+'"><span class="avatar" style="background:'+cat.color+'22;color:'+cat.color+'">'+esc(cat.icon)+'</span>'
-  +'<span class="row-main"><span class="t">'+esc(t.concept)+'</span><br><span class="s">'+esc(t.category)+(acc?' · '+esc(acc.name):'')+'</span></span>'
-  +'<span class="row-amt '+(t.amount>=0?'pos':'')+'">'+(t.amount>0?'+':'')+eur(t.amount)+'<span class="s">'+fmtDate(t.date)+'</span></span></button>';
+  +'<span class="row-main"><span class="t">'+esc(t.concept)+'</span><br><span class="s">'+sub+'</span></span>'
+  +'<span class="row-amt '+(transfer?'transfer':(t.amount>=0?'pos':''))+'">'+(t.amount>0?'+':'')+eur(t.amount)+'<span class="s">'+fmtDate(t.date)+'</span></span></button>';
 }
 function bindTxRows(sel){$$(sel+' [data-tx]').forEach(function(el){el.onclick=function(){openTxForm(el.getAttribute('data-tx'))}})}
 function filteredTx(){
  var q=normalize($('#fSearch').value),type=$('#fType').value,cat=$('#fCategory').value,acc=$('#fAccount').value,month=$('#fMonth').value;
  return DB.transactions.filter(function(t){
-  if(type==='gasto'&&t.amount>=0)return false;
-  if(type==='ingreso'&&t.amount<=0)return false;
-  if(cat&&t.category!==cat)return false;
+  var transfer=isTransfer(t);
+  if(type==='traspaso'&&!transfer)return false;
+  if(type==='gasto'&&(transfer||t.amount>=0))return false;
+  if(type==='ingreso'&&(transfer||t.amount<=0))return false;
+  if(cat&&!(t.category===cat||(isTransferCategory(cat)&&transfer)))return false;
   if(acc&&t.accountId!==acc)return false;
   if(month&&t.date.slice(0,7)!==month)return false;
-  if(q){var a=accountById(t.accountId);var hay=normalize(t.concept+' '+t.category+' '+(a?a.name:''));if(hay.indexOf(q)<0)return false}
+  if(q){var a=accountById(t.accountId);var hay=normalize(t.concept+' '+t.category+(transfer?' traspaso transferencia entre cuentas':'')+' '+(a?a.name:''));if(hay.indexOf(q)<0)return false}
   return true;
  }).sort(function(a,b){return b.date.localeCompare(a.date)||b.id.localeCompare(a.id)});
 }
 function renderTx(){
  var all=filteredTx();
- var inc=0,exp=0;all.forEach(function(t){if(NON_STAT[t.category])return;if(t.amount>0)inc+=t.amount;else exp+=-t.amount});
- $('#txSummary').textContent=all.length?(all.length+' movimientos · ingresos '+eur(inc)+' · gastos '+eur(exp)+' · balance '+eur(inc-exp)):'';
+ var inc=0,exp=0,trList=[],invList=[];
+ all.forEach(function(t){
+  if(isTransfer(t)){trList.push(t);return}
+  if(t.category==='Inversión'){invList.push(t);return}
+  if(NON_STAT[t.category])return;
+  if(t.amount>0)inc+=t.amount;else exp+=-t.amount;
+ });
+ $('#txSummary').textContent=all.length?(all.length+' movimientos · ingresos '+eur(inc)+' · gastos '+eur(exp)+' · balance '+eur(inc-exp)
+  +(trList.length?(' · ⇄ '+trList.length+(trList.length===1?' traspaso':' traspasos')+' ('+transferSummaryText(trList)+', no cuentan)'):'')
+  +(invList.length?(' · inversión ('+transferSummaryText(invList)+', no es gasto)'):'')
+  ):'';
  var show=all.slice(0,state.txLimit);
  var html='',lastDay='';
  show.forEach(function(t){
@@ -821,8 +962,14 @@ function renderTx(){
  document.addEventListener('input',function(e){if(e.target.id===id){state.txLimit=120;renderTx()}});
 });
 $('#btnMoreTx').onclick=function(){state.txLimit+=200;renderTx()};
-$('#monthPrev').onclick=function(){state.month=shiftMonth(state.month,-1);renderHome()};
-$('#monthNext').onclick=function(){state.month=shiftMonth(state.month,1);renderHome()};
+$('#monthPrev').onclick=function(){state.month=shiftMonth(state.month,-1);state.monthTouched=true;renderHome()};
+$('#monthNext').onclick=function(){state.month=shiftMonth(state.month,1);state.monthTouched=true;renderHome()};
+/* Si la app queda abierta al cambiar de mes y no has navegado a otro mes,
+   Inicio pasa solo al mes nuevo (enero empieza de cero). */
+document.addEventListener('visibilitychange',function(){
+ if(document.hidden||state.monthTouched)return;
+ if(state.month!==currentMonth()){state.month=currentMonth();renderHome()}
+});
 
 </script>
 <script>
@@ -830,14 +977,17 @@ $('#monthNext').onclick=function(){state.month=shiftMonth(state.month,1);renderH
 /* ============ Formulario de movimiento ============ */
 function openTxForm(id,preset){
  var t=id?DB.transactions.filter(function(x){return x.id===id})[0]:null;
- var type=t?(t.amount>=0?'ingreso':'gasto'):'gasto';
+ var type=t?(isTransfer(t)?'traspaso':(t.amount>=0?'ingreso':'gasto')):'gasto';
+ var direction=t&&t.amount>0?'entra':'sale';
  var concept=t?t.concept:'',amount=t?Math.abs(t.amount):'',date=t?t.date:todayISO();
- var category=t?t.category:'Otros gastos';
+ var category=t?(isTransfer(t)?TRANSFER_CAT:t.category):'Otros gastos';
  var accountId=t?t.accountId:(DB.accounts[0]&&DB.accounts[0].id);
  var counts=t?t.countsBalance!==false:true;
- openSheet('<h2>'+(t?'Editar movimiento':'Nuevo movimiento')+'</h2><p class="sub">Escribe el concepto y la categoría se sugiere sola.</p>'
+ openSheet('<h2>'+(t?'Editar movimiento':'Nuevo movimiento')+'</h2><p class="sub">Gasto, ingreso o traspaso entre tus cuentas. Escribe el concepto y la categoría se sugiere sola.</p>'
  +'<form class="form" id="txForm">'
- +'<div class="seg"><button type="button" id="segGasto">Gasto</button><button type="button" id="segIngreso">Ingreso</button></div>'
+ +'<div class="seg three"><button type="button" id="segGasto">Gasto</button><button type="button" id="segIngreso">Ingreso</button><button type="button" id="segTraspaso">⇄ Traspaso</button></div>'
+ +'<div id="txDirectionWrap" style="display:none"><div class="seg"><button type="button" id="segSale">Sale (−)</button><button type="button" id="segEntra">Entra (+)</button></div></div>'
+ +'<div class="transfer-note" id="txTransferNote">⇄ <strong>Traspaso entre cuentas:</strong> no cuenta como gasto ni como ingreso, solo mueve dinero entre tus cuentas. Elige si sale o entra en la cuenta de abajo.</div>'
  +'<div class="field amount-big"><label for="txAmount">Importe (€)</label><input id="txAmount" inputmode="decimal" placeholder="0,00" value="'+(amount!==''?String(amount).replace('.',','):'')+'" required></div>'
  +'<div class="field"><label for="txConcept">Concepto</label><input id="txConcept" placeholder="Ej.: Mercadona, nómina, Netflix…" value="'+esc(concept)+'" required autocomplete="off"><div class="suggest" id="txSuggest"></div></div>'
  +'<div class="fr"><div class="field"><label for="txCategory">Categoría</label><select id="txCategory">'+catOptions(category)+'</select></div>'
@@ -848,23 +998,66 @@ function openTxForm(id,preset){
  +(t?'<button class="btn danger block" type="button" id="txDelete">Eliminar movimiento</button>':'')
  +'<button class="btn ghost block" type="button" id="txCancel">Cancelar</button></form>');
  var catTouched=!!t;
+ var autoTransfer=false;
+ var lastCat=isTransferCategory(category)?null:category;
  function paintSeg(){
-  var g=$('#segGasto'),i=$('#segIngreso');
-  g.className=type==='gasto'?'on gasto':'';i.className=type==='ingreso'?'on ingreso':'';
+  $('#segGasto').className=type==='gasto'?'on gasto':'';
+  $('#segIngreso').className=type==='ingreso'?'on ingreso':'';
+  $('#segTraspaso').className=type==='traspaso'?'on traspaso':'';
+  $('#segSale').className=direction==='sale'?'on traspaso':'';
+  $('#segEntra').className=direction==='entra'?'on traspaso':'';
+  $('#txDirectionWrap').style.display=type==='traspaso'?'block':'none';
+  $('#txTransferNote').classList.toggle('show',type==='traspaso');
  }
  paintSeg();
+ function setType(next){
+  if(next==='traspaso'&&type!=='traspaso'){
+   direction=type==='ingreso'?'entra':'sale';
+   if(!isTransferCategory($('#txCategory').value))lastCat=$('#txCategory').value;
+   $('#txCategory').value=TRANSFER_CAT;
+   $('#txSuggest').textContent='';
+  }
+  if(next!=='traspaso'&&type==='traspaso'&&isTransferCategory($('#txCategory').value)){
+   $('#txCategory').value=lastCat||(next==='ingreso'?'Otros ingresos':'Otros gastos');
+  }
+  type=next;paintSeg();
+ }
  function suggest(){
   if(catTouched)return;
+  if(type==='traspaso'&&!autoTransfer){
+   $('#txSuggest').textContent='Traspaso: no cuenta como gasto ni ingreso.';
+   return;
+  }
   var amt=parseAmount($('#txAmount').value)||0;
-  var signed=type==='gasto'?-Math.abs(amt||1):Math.abs(amt||1);
+  var negative=type==='gasto'||(type==='traspaso'&&direction==='sale');
+  var signed=negative?-Math.abs(amt||1):Math.abs(amt||1);
   var c=autoCategory($('#txConcept').value,signed);
+  if(c===TRANSFER_CAT&&type!=='traspaso'){
+   direction=type==='ingreso'?'entra':'sale';
+   type='traspaso';autoTransfer=true;paintSeg();
+  }else if(c!==TRANSFER_CAT&&type==='traspaso'&&autoTransfer){
+   type=direction==='entra'?'ingreso':'gasto';autoTransfer=false;paintSeg();
+  }
   $('#txCategory').value=c;
   $('#txSuggest').textContent=$('#txConcept').value.trim()?('Categoría sugerida: '+c):'';
  }
- $('#segGasto').onclick=function(){type='gasto';paintSeg();suggest()};
- $('#segIngreso').onclick=function(){type='ingreso';paintSeg();suggest()};
+ $('#segGasto').onclick=function(){autoTransfer=false;setType('gasto');suggest()};
+ $('#segIngreso').onclick=function(){autoTransfer=false;setType('ingreso');suggest()};
+ $('#segTraspaso').onclick=function(){autoTransfer=false;setType('traspaso')};
+ $('#segSale').onclick=function(){direction='sale';paintSeg()};
+ $('#segEntra').onclick=function(){direction='entra';paintSeg()};
  $('#txConcept').addEventListener('input',suggest);
- $('#txCategory').addEventListener('change',function(){catTouched=true;$('#txSuggest').textContent=''});
+ $('#txCategory').addEventListener('change',function(){
+  catTouched=true;autoTransfer=false;$('#txSuggest').textContent='';
+  if(isTransferCategory(this.value)&&type!=='traspaso'){
+   direction=type==='ingreso'?'entra':'sale';type='traspaso';paintSeg();
+  }else if(!isTransferCategory(this.value)&&type==='traspaso'){
+   lastCat=this.value;
+   type=direction==='entra'?'ingreso':'gasto';paintSeg();
+  }else if(!isTransferCategory(this.value)){
+   lastCat=this.value;
+  }
+ });
  $('#txCancel').onclick=closeSheet;
  if(t)$('#txDelete').onclick=function(){
   confirmSheet('Eliminar movimiento','Se eliminará «'+t.concept+'» ('+eur(t.amount)+').','Sí, eliminar',function(){
@@ -875,10 +1068,16 @@ function openTxForm(id,preset){
   e.preventDefault();
   var amt=Math.abs(parseAmount($('#txAmount').value));
   if(!amt||isNaN(amt)){toast('Pon un importe válido');return}
-  var data={concept:$('#txConcept').value.trim(),amount:type==='gasto'?-amt:amt,category:$('#txCategory').value,
+  var signedAmt=type==='gasto'?-amt:(type==='traspaso'?(direction==='entra'?amt:-amt):amt);
+  var data={concept:$('#txConcept').value.trim(),amount:signedAmt,type:type,
+   category:type==='traspaso'?TRANSFER_CAT:$('#txCategory').value,
+   /* Si elegiste la categoría a mano, la reclasificación automática de
+      «Otros» al abrir la app no te la cambiará. */
+   categoryManual:catTouched||!!(t&&t.categoryManual&&$('#txCategory').value===t.category),
    accountId:$('#txAccount').value,date:$('#txDate').value||todayISO(),countsBalance:$('#txCounts').checked};
   if(t){Object.assign(t,data)}else{data.id=uid();data.source='manual';DB.transactions.push(data)}
-  save();closeSheet();renderAll();toast(t?'Movimiento actualizado':'Movimiento añadido ✓');
+  save();closeSheet();renderAll();
+  toast(type==='traspaso'?'⇄ Traspaso guardado: no cuenta como gasto ni ingreso':(t?'Movimiento actualizado':'Movimiento añadido ✓'));
  };
  setTimeout(function(){var a=$('#txAmount');if(a&&!t)a.focus()},60);
 }
@@ -1469,7 +1668,7 @@ function renderSettings(){
  var on=$('#ownerName');if(on&&document.activeElement!==on)on.value=DB.name||'';
  $('#accountsSettings').innerHTML=DB.accounts.map(accountRow).join('')||'<div class="empty">Sin cuentas.</div>';
  bindAccountRows('#accountsSettings');
- var expenseCats=CATEGORIES.filter(function(c){return['Nómina','Otros ingresos','Transferencia entre cuentas','Inversión'].indexOf(c.name)<0});
+ var expenseCats=CATEGORIES.filter(function(c){return !NON_STAT[c.name]&&['Nómina','Otros ingresos'].indexOf(c.name)<0});
  $('#budgetEdit').innerHTML=expenseCats.map(function(c){
   var v=DB.budgets[c.name];
   return'<div class="budget-edit"><label><span class="dot" style="display:inline-block;background:'+c.color+';margin-right:8px"></span>'+esc(c.name)+'</label>'
@@ -1598,9 +1797,10 @@ function openImportPreview(filename){
  var rows=state.importRows;
  var news=rows.filter(function(r){return!r.dup}).length;
  var dups=rows.length-news;
- var inc=0,exp=0;rows.forEach(function(r){if(r.include){if(r.amount>0)inc+=r.amount;else exp+=-r.amount}});
+ var hasTransfer=rows.some(function(r){return isTransferCategory(r.category)});
  var html='<h2>Vista previa del extracto</h2><p class="sub">'+esc(filename)+' · '+rows.length+' movimientos: <strong>'+news+' nuevos</strong>'
-  +(dups?(' y '+dups+' ya registrados (desmarcados)'):'')+'. Revisa las categorías y corrige lo que quieras.</p>'
+  +(dups?(' y '+dups+' ya registrados (desmarcados)'):'')+'. Revisa las categorías y corrige lo que quieras.'
+  +(hasTransfer?' Los marcados <strong>⇄ Traspaso</strong> son entre tus cuentas: no cuentan como gasto ni como ingreso.':'')+' Bizum, gasolina en Transporte e Inversión (fondos y cripto) ya vienen clasificados; corrige lo que quieras.</p>'
   +'<div class="form">'
   +'<div class="field"><label for="impAccount">Cuenta destino</label><select id="impAccount">'+accountOptions(DB.accounts[0]&&DB.accounts[0].id)+'</select></div>'
   +'<label class="check"><input type="checkbox" id="impCounts"><span>Sumar estos movimientos al saldo de la cuenta<span class="s">Déjalo desactivado si el saldo de la cuenta ya está actualizado: así no se cuenta dos veces.</span></span></label>'
@@ -1608,9 +1808,12 @@ function openImportPreview(filename){
   +'<div class="chips"><button type="button" class="chip" id="impAll">Marcar nuevos</button><button type="button" class="chip" id="impNone">Desmarcar todo</button></div>'
   +'<div id="impList">'
   +rows.map(function(r,i){
+    var transfer=isTransferCategory(r.category);
     return'<div class="import-row"><input type="checkbox" data-imp-check="'+i+'" '+(r.include?'checked':'')+' aria-label="Incluir movimiento">'
-     +'<div class="import-main"><strong class="import-concept">'+esc(r.concept)+'</strong> '+(r.dup?'<span class="badge dup">duplicado</span>':'')
-     +'<div class="meta">'+fmtDate(r.date)+' · <span class="'+(r.amount>0?'pos':'neg')+'"><strong>'+(r.amount>0?'+':'')+eur(r.amount)+'</strong></span></div>'
+     +'<div class="import-main"><strong class="import-concept">'+esc(r.concept)+'</strong> '
+     +'<span class="badge transfer" data-imp-badge="'+i+'" style="display:'+(transfer?'inline-block':'none')+'">⇄ Traspaso</span>'
+     +(r.dup?' <span class="badge dup">duplicado</span>':'')
+     +'<div class="meta">'+fmtDate(r.date)+' · <span data-imp-amt="'+i+'" class="'+(transfer?'transfer-amt':(r.amount>0?'pos':'neg'))+'"><strong>'+(r.amount>0?'+':'')+eur(r.amount)+'</strong></span></div>'
      +'<select data-imp-cat="'+i+'" aria-label="Categoría">'+catOptions(r.category)+'</select></div></div>';
    }).join('')
   +'</div>'
@@ -1618,7 +1821,15 @@ function openImportPreview(filename){
   +'<button class="btn ghost block" id="impCancel">Cancelar</button></div>';
  openSheet(html);
  $$('#impList [data-imp-check]').forEach(function(cb){cb.onchange=function(){state.importRows[+this.getAttribute('data-imp-check')].include=this.checked}});
- $$('#impList [data-imp-cat]').forEach(function(sel){sel.onchange=function(){state.importRows[+this.getAttribute('data-imp-cat')].category=this.value}});
+ $$('#impList [data-imp-cat]').forEach(function(sel){sel.onchange=function(){
+  var i=+this.getAttribute('data-imp-cat'),row=state.importRows[i];
+  row.category=this.value;row.categoryManual=true;
+  var transfer=isTransferCategory(this.value);
+  var badge=document.querySelector('[data-imp-badge="'+i+'"]');
+  if(badge)badge.style.display=transfer?'inline-block':'none';
+  var amt=document.querySelector('[data-imp-amt="'+i+'"]');
+  if(amt)amt.className=transfer?'transfer-amt':(row.amount>0?'pos':'neg');
+ }});
  $('#impAll').onclick=function(){state.importRows.forEach(function(r){r.include=!r.dup});openImportPreview(filename)};
  $('#impNone').onclick=function(){state.importRows.forEach(function(r){r.include=false});openImportPreview(filename)};
  $('#impCancel').onclick=closeSheet;
@@ -1629,7 +1840,9 @@ function openImportPreview(filename){
   var added=0;
   state.importRows.forEach(function(r){
    if(!r.include)return;
-   DB.transactions.push({id:uid(),date:r.date,concept:r.concept,amount:r.amount,category:r.category,accountId:accountId,countsBalance:counts,source:'extracto'});
+   DB.transactions.push({id:uid(),date:r.date,concept:r.concept,amount:r.amount,
+    type:isTransferCategory(r.category)?'traspaso':(r.amount>0?'ingreso':'gasto'),
+    category:r.category,categoryManual:!!r.categoryManual,accountId:accountId,countsBalance:counts,source:'extracto'});
    added++;
   });
   if(setBal&&state.importSaldo!==null){
@@ -1664,6 +1877,7 @@ $('#jsonFile').addEventListener('change',function(){
   if(!data||!Array.isArray(data.accounts)||!Array.isArray(data.transactions))throw new Error('formato');
   confirmSheet('Restaurar copia','Se reemplazarán tus datos actuales por los de la copia ('+data.transactions.length+' movimientos).','Sí, restaurar',function(){
    DB=normalizeData({accounts:data.accounts,transactions:data.transactions,investments:data.investments||[],budgets:data.budgets||{},name:data.name||'',featured:data.featured});
+   reclassifyStored();
    save();renderAll();goto('home');toast('Copia restaurada ✓');
   });
  }).catch(function(){toast('Ese archivo no es una copia válida')});
@@ -1687,7 +1901,7 @@ $('#monthName').onclick=function(){
  var i=document.createElement('input');i.type='month';i.value=state.month;
  i.style.cssText='position:fixed;left:50%;top:40%;width:180px;height:48px;opacity:0.01';
  document.body.appendChild(i);
- i.addEventListener('change',function(){if(i.value){state.month=i.value;renderHome()}i.remove()});
+ i.addEventListener('change',function(){if(i.value){state.month=i.value;state.monthTouched=i.value!==currentMonth();renderHome()}i.remove()});
  i.addEventListener('blur',function(){setTimeout(function(){i.remove()},300)});
  if(i.showPicker){try{i.showPicker();return}catch(e){}}
  i.focus();i.click();
